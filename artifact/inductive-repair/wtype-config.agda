@@ -17,19 +17,19 @@ module inductive-repair.wtype-config {ℓ : Level} where
         The single constructor for a W-type has one nonrec arg and one rec arg.
         `WTypeArity`, `WTypeSignature`, `WTypeIndAlg`, `WTypeConfig`.
     -}
-    WTypeArity : {ℓ : Level} → (A : Type ℓ) → (B : A → Type ℓ) → ⊤ {ℓ} → ConstrArity {ℓ}
+    WTypeArity : (A : Type ℓ) → (B : A → Type ℓ) → ⊤ {ℓ} → ConstrArity {ℓ}
     WTypeArity A B _ = Nonrec A (λ a → Rec (B a) Done)
 
-    WTypeSignature : {ℓ : Level} → (A : Type ℓ) → (B : A → Type ℓ) → Signature
+    WTypeSignature : (A : Type ℓ) → (B : A → Type ℓ) → Signature
     WTypeSignature _ _ .Signature.Op = ⊤
-    WTypeSignature {ℓ} A B .Signature.arity = WTypeArity {ℓ} A B
+    WTypeSignature A B .Signature.arity = WTypeArity A B
 
-    WTypeIndAlg : {ℓ : Level} → (A : Type ℓ) → (B : A → Type ℓ) → (C : Type ℓ) → Type (lsuc ℓ)
-    WTypeIndAlg {ℓ} A B C = IndAlg (WTypeSignature {ℓ} A B) C
+    WTypeIndAlg : (A : Type ℓ) → (B : A → Type ℓ) → (C : Type ℓ) → Type (lsuc ℓ)
+    WTypeIndAlg A B C = IndAlg (WTypeSignature A B) C
 
     -- Definition 3.9 (W-type Configurations)
-    WTypeConfig : {ℓ : Level} → (A : Type ℓ) → (B : A → Type ℓ) → (C D : Type ℓ) → Type (lsuc ℓ)
-    WTypeConfig {ℓ} A B C D = Config (WTypeSignature {ℓ} A B) C D
+    WTypeConfig : (A : Type ℓ) → (B : A → Type ℓ) → (C D : Type ℓ) → Type (lsuc ℓ)
+    WTypeConfig A B C D = Config (WTypeSignature A B) C D
 
     module _ {sig : Signature {ℓ}} where
         arity = Signature.arity sig

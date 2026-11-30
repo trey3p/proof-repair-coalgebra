@@ -27,19 +27,18 @@
         and the M-specific specialisation of coind-from-isFinal.
 -}
 
-module coinductive-repair.coalg where
-
 open import Agda.Primitive
   using (Level; _⊔_; lsuc; lzero)
   renaming (Set to Type)
-open import Agda.Primitive.Cubical
-  using (I; i0; i1; primHComp)
-  renaming (primIMin to _∧_; primIMax to _∨_; primINeg to ~_;
-            primTransp to transp)
+
+module coinductive-repair.coalg {ℓ : Level} where
+
 open import coinductive-repair.mtype public
 
 private variable
-  ℓ ℓ' ℓ'' : Level
+  A : Type ℓ
+  B : A → Type ℓ
+  X : Type ℓ
 
 {-
    Polynomial functor and coalgebras.
@@ -49,56 +48,55 @@ private variable
 P : (A : Type ℓ) → (A → Type ℓ) → Type ℓ → Type ℓ
 P A B X = Σ A (λ a → B a → X)
 
-P-mor : {A : Type ℓ} {B : A → Type ℓ} {X Y : Type ℓ}
-      → (X → Y) → P A B X → P A B Y
+P-mor : {Y : Type ℓ} → (X → Y) → P A B X → P A B Y
 P-mor f (a , p) = (a , λ b → f (p b))
 
 -- Definition 4.1 (Coalgebra)
 P-Coalg : (A : Type ℓ) (B : A → Type ℓ) → Type (lsuc ℓ)
-P-Coalg {ℓ} A B = Σ (Type ℓ) (λ C → C → P A B C)
+P-Coalg A B = Σ (Type ℓ) (λ C → C → P A B C)
 
-CoalgCarrier : {A : Type ℓ} {B : A → Type ℓ} → P-Coalg A B → Type ℓ
+CoalgCarrier : P-Coalg A B → Type ℓ
 CoalgCarrier C = fst C
 
-CoalgOut : {A : Type ℓ} {B : A → Type ℓ} (C : P-Coalg A B)
-         → CoalgCarrier C → P A B (CoalgCarrier C)
+CoalgOut : (C : P-Coalg A B) → CoalgCarrier C → P A B (CoalgCarrier C)
 CoalgOut C = snd C
 
 -- Definition 4.4 (Coalgebra Homomorphism)
-isCoalgHom : {A : Type ℓ} {B : A → Type ℓ}
-             (C₁ C₂ : P-Coalg A B) → (CoalgCarrier C₁ → CoalgCarrier C₂)
+isCoalgHom : (C₁ C₂ : P-Coalg A B) → (CoalgCarrier C₁ → CoalgCarrier C₂)
            → Type ℓ
 isCoalgHom {A = A} {B = B} C₁ C₂ f =
   PathP (λ _ → CoalgCarrier C₁ → P A B (CoalgCarrier C₂))
         (λ x → P-mor f (CoalgOut C₁ x)) (λ x → CoalgOut C₂ (f x))
 
--- Definition 4.4 (Coalgebra Homomorphism)
 -- Bundled coalgebra hom: function together with its is-hom witness.
--- Convenient downstream when one wants a single value to pass around.
-CoalgHom : {A : Type ℓ} {B : A → Type ℓ}
-         → P-Coalg A B → P-Coalg A B → Type ℓ
+CoalgHom : P-Coalg A B → P-Coalg A B → Type ℓ
 CoalgHom C₁ C₂ = Σ (CoalgCarrier C₁ → CoalgCarrier C₂) (isCoalgHom C₁ C₂)
 
 -- M as a P-coalgebra: bundled destructor outM, and a bundled corec
 -- wrapping the unbundled `corec` above.
-outM : {A : Type ℓ} {B : A → Type ℓ} → M A B → P A B (M A B)
+outM : M A B → P A B (M A B)
 outM m = shape m , pos m
 
-P-corec : {A : Type ℓ} {B : A → Type ℓ} (C : P-Coalg A B)
-        → CoalgCarrier C → M A B
+M-Coalg : (A : Type ℓ) (B : A → Type ℓ) → P-Coalg A B
+M-Coalg A B = (M A B , outM)
+
+-- The P-coalgebra induced by destructors (s , p) on a carrier X.
+inducedCoalg : (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X)
+             → P-Coalg A B
+inducedCoalg X s p = (X , λ x → s x , p x)
+
+P-corec : (C : P-Coalg A B) → CoalgCarrier C → M A B
 P-corec C =
   corec (CoalgCarrier C)
         (λ c → fst (CoalgOut C c))
         (λ c b → snd (CoalgOut C c) b)
 
-corec-isHom : {A : Type ℓ} {B : A → Type ℓ}
-              (C : P-Coalg A B)
-            → isCoalgHom C (M A B , outM) (P-corec C)
+corec-isHom : (C : P-Coalg A B) → isCoalgHom C (M-Coalg A B) (P-corec C)
 corec-isHom C = λ _ x → P-mor (P-corec C) (CoalgOut C x)
 
 {- Function-level uniqueness: any coalgebra morphism h : D → M agrees
    with P-corec, by M-coind on a relation linking the two. -}
-module _ {A : Type ℓ} {B : A → Type ℓ} (C : P-Coalg A B) where
+module _ (C : P-Coalg A B) where
   private
     D = CoalgCarrier C
     e = CoalgOut C
@@ -106,7 +104,7 @@ module _ {A : Type ℓ} {B : A → Type ℓ} (C : P-Coalg A B) where
     co = P-corec C
 
   module Uniq (h : D → M A B)
-              (p-hom : isCoalgHom C (M A B , outM) h) where
+              (p-hom : isCoalgHom C (M-Coalg A B) h) where
 
     shape-p : (x : D) → fst (e x) ≡ shape (h x)
     shape-p x i = fst (p-hom i x)
@@ -124,7 +122,7 @@ module _ {A : Type ℓ} {B : A → Type ℓ} (C : P-Coalg A B) where
            → h (snd (e x) b₁) ≡ pos (h x) b₀
     bridge x b₀ b₁ bp i = pos-p x i (bp (~ i))
 
-    isBis : ∀ {m₀ m₁} → R m₀ m₁ → bisimMR R m₀ m₁
+    isBis : isBisimMR R
     shape-≡R (isBis (R-intro x))             = sym (shape-p x)
     pos-R    (isBis (R-intro x)) b₀ b₁ bp    =
       transport (λ i → R (bridge x b₀ b₁ bp i) (co (snd (e x) b₁)))
@@ -136,7 +134,7 @@ module _ {A : Type ℓ} {B : A → Type ℓ} (C : P-Coalg A B) where
     funEq : h ≡ co
     funEq = funExt pwEq
 
-  uniq-fun : (h : D → M A B) → isCoalgHom C (M A B , outM) h → h ≡ co
+  uniq-fun : (h : D → M A B) → isCoalgHom C (M-Coalg A B) h → h ≡ co
   uniq-fun h p-hom = Uniq.funEq h p-hom
 
 {-
@@ -145,15 +143,15 @@ module _ {A : Type ℓ} {B : A → Type ℓ} (C : P-Coalg A B) where
 -- Definition 4.6 (Final Coalgebra)
 -- Finality: existence of a coalgebra morphism plus function-level
 -- uniqueness.  M-isFinal proves M satisfies this.
-isFinal : {A : Type ℓ} {B : A → Type ℓ} → P-Coalg A B → Type (lsuc ℓ)
-isFinal {ℓ = ℓ} {A = A} {B = B} F =
+isFinal : P-Coalg A B → Type (lsuc ℓ)
+isFinal {A = A} {B = B} F =
   (C : P-Coalg A B)
-  → Σ (Σ (CoalgCarrier C → CoalgCarrier F) (isCoalgHom C F))
+  → Σ (CoalgHom C F)
       (λ h-pair → (h' : CoalgCarrier C → CoalgCarrier F)
                   (p' : isCoalgHom C F h')
                 → fst h-pair ≡ h')
 
-M-isFinal : {A : Type ℓ} {B : A → Type ℓ} → isFinal (M A B , outM)
+M-isFinal : isFinal (M-Coalg A B)
 M-isFinal C =
     (P-corec C , corec-isHom C)
   , λ h p-hom i x → uniq-fun C h p-hom (~ i) x
@@ -174,9 +172,8 @@ M-isFinal C =
 -- and (p : (x : X) → B (s x) → X), parameterised over a relation R.
 -- Field names use `b` prefix to avoid clashing with bisimMR.
 record Bisim
-  {A : Type ℓ} {B : A → Type ℓ}
   (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X)
-  (R : X → X → Type ℓ)
+  (R : Rel X)
   (x y : X) : Type ℓ where
   field
     b-shape : s x ≡ s y
@@ -188,10 +185,14 @@ open Bisim public
 {- Definition 4.9 (Bisimulation)
    `R` is a bisimulation for the destructors (s, p) when every
    R-related pair is `Bisim`-related. -}
-isBisim : {A : Type ℓ} {B : A → Type ℓ}
-          (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X)
-          (R : X → X → Type ℓ) → Type ℓ
+isBisim : (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X)
+        → Rel X → Type ℓ
 isBisim {B = B} X s p R = ∀ {x y} → R x y → Bisim {B = B} X s p R x y
+
+-- `isBisim` for the destructors of a P-coalgebra structure `xc` on X.
+isBisimOn : (X → P A B X) → Rel X → Type ℓ
+isBisimOn {X = X} {B = B} xc =
+  isBisim {B = B} X (λ x → fst (xc x)) (λ x b → snd (xc x) b)
 
 {- 
   Definition 4.14 (M-Types)
@@ -201,7 +202,6 @@ isBisim {B = B} X s p R = ∀ {x y} → R x y → Bisim {B = B} X s p R x y
    The coinduction principle is NOT a field — it is derivable from
    these rules and exposed separately as `HasMRules-coind`. -}
 record HasMRules
-  {A : Type ℓ} {B : A → Type ℓ}
   (X : Type ℓ)
   (s : X → A) (p : (x : X) → B (s x) → X)
   : Type (lsuc ℓ) where
@@ -226,46 +226,41 @@ record HasMRules
 open HasMRules public
 
 {- Rutten's construction (Proposition 4.10 and the prose after it).
-   For a span R on the carrier of (X, xc), `Rel-Total R` is its total
+   For a span R on the carrier of (X, xc), `Graph R` is its total
    space Σ x y. R x y, and `isRuttenBisim xc R` says that it carries a
    coalgebra structure for which both projections are coalgebra
    homomorphisms into (X, xc). -}
-Rel-Total : {X : Type ℓ} → (X → X → Type ℓ) → Type ℓ
-Rel-Total {X = X} R = Σ X (λ x → Σ X (λ y → R x y))
-
-isRuttenBisim : {A : Type ℓ} {B : A → Type ℓ} {X : Type ℓ}
-                (xc : X → P A B X) (R : X → X → Type ℓ) → Type ℓ
-isRuttenBisim {A = A} {B = B} {X = X} xc R =
-  Σ (Rel-Total R → P A B (Rel-Total R)) (λ γR →
-      isCoalgHom (Rel-Total R , γR) (X , xc) (λ q → fst q)
-    × isCoalgHom (Rel-Total R , γR) (X , xc) (λ q → fst (snd q)))
+isRuttenBisim : (xc : X → P A B X) → Rel X → Type ℓ
+isRuttenBisim {X = X} {A = A} {B = B} xc R =
+  Σ (Graph R → P A B (Graph R)) (λ γR →
+      isCoalgHom (Graph R , γR) (X , xc) (λ q → fst q)
+    × isCoalgHom (Graph R , γR) (X , xc) (λ q → fst (snd q)))
 
 {- Prose after Proposition 4.10: Bisim supports the construction.
    This is the coalgebra on the total space used by coind-from-isFinal. -}
 isBisim→isRuttenBisim :
-    {A : Type ℓ} {B : A → Type ℓ}
-    {X : Type ℓ} {xc : X → P A B X}
-  → (R : X → X → Type ℓ)
-  → isBisim {B = B} X (λ x → fst (xc x)) (λ x b → snd (xc x) b) R
+    {xc : X → P A B X}
+  → (R : Rel X)
+  → isBisimOn xc R
   → isRuttenBisim xc R
-isBisim→isRuttenBisim {A = A} {B = B} {X = X} {xc = xc} R isBis =
+isBisim→isRuttenBisim {X = X} {A = A} {B = B} {xc = xc} R isBis =
   R-Coalg , R-fst-hom , R-snd-hom
   where
-    R-Coalg : Rel-Total R → P A B (Rel-Total R)
+    R-Coalg : Graph R → P A B (Graph R)
     R-Coalg (x' , y' , r') =
       fst (xc x') ,
       λ b →
         let bis = isBis r'
             b₁ : B (fst (xc y'))
-            b₁ = transp (λ k → B (b-shape bis k)) i0 b
+            b₁ = subst B (b-shape bis) b
             bp : PathP (λ i → B (b-shape bis i)) b b₁
-            bp i = transp (λ j → B (b-shape bis (i ∧ j))) (~ i) b
+            bp = subst-filler B (b-shape bis) b
         in snd (xc x') b , snd (xc y') b₁ , b-pos bis b b₁ bp
 
-    R-fst-hom : isCoalgHom (Rel-Total R , R-Coalg) (X , xc) (λ q → fst q)
+    R-fst-hom : isCoalgHom (Graph R , R-Coalg) (X , xc) (λ q → fst q)
     R-fst-hom = refl
 
-    R-snd-hom : isCoalgHom (Rel-Total R , R-Coalg) (X , xc) (λ q → fst (snd q))
+    R-snd-hom : isCoalgHom (Graph R , R-Coalg) (X , xc) (λ q → fst (snd q))
     R-snd-hom i (x' , y' , r') =
       b-shape (isBis r') i ,
       λ b → snd (xc y') (transp (λ j → B (b-shape (isBis r') (i ∨ j))) i b)
@@ -276,36 +271,35 @@ isBisim→isRuttenBisim {A = A} {B = B} {X = X} {xc = xc} R isBis =
    a = shape x and a = shape y, and each w b relates a position of x
    to the matching position of y. -}
 private
+  -- One `Bisim` step between two unfolded P-values.
+  P-Bisim : Rel X → P A B X → P A B X → Type ℓ
+  P-Bisim {B = B} R u v =
+    Σ (fst u ≡ fst v) (λ sh →
+      (b₀ : B (fst u)) (b₁ : B (fst v))
+      (bp : PathP (λ i → B (sh i)) b₀ b₁)
+    → R (snd u b₀) (snd v b₁))
+
   span-step :
-      {A : Type ℓ} {B : A → Type ℓ} {X : Type ℓ}
-      (R : X → X → Type ℓ) {a : A} (w : B a → Rel-Total R)
+      (R : Rel X) {a : A} (w : B a → Graph R)
       {u v : P A B X}
     → _≡_ {A = P A B X} (a , λ b → fst (w b)) u
     → _≡_ {A = P A B X} (a , λ b → fst (snd (w b))) v
-    → Σ (fst u ≡ fst v) (λ sh →
-        (b₀ : B (fst u)) (b₁ : B (fst v))
-        (bp : PathP (λ i → B (sh i)) b₀ b₁)
-      → R (snd u b₀) (snd v b₁))
-  span-step {A = A} {B = B} {X = X} R {a} w {u} {v} e₁ e₂ =
+    → P-Bisim R u v
+  span-step {X = X} {A = A} {B = B} R {a} w {u} {v} e₁ e₂ =
     J (λ u' _ → Goal u' v) (J (λ v' _ → Goal (a , λ b → fst (w b)) v') base e₂) e₁
     where
       Goal : P A B X → P A B X → Type _
-      Goal u' v' =
-        Σ (fst u' ≡ fst v') (λ sh →
-          (b₀ : B (fst u')) (b₁ : B (fst v'))
-          (bp : PathP (λ i → B (sh i)) b₀ b₁)
-        → R (snd u' b₀) (snd v' b₁))
+      Goal = P-Bisim R
 
       base : Goal (a , λ b → fst (w b)) (a , λ b → fst (snd (w b)))
       base = refl , λ b₀ b₁ bp →
         subst (λ b → R (fst (w b₀)) (fst (snd (w b)))) bp (snd (snd (w b₀)))
 
 isRuttenBisim→isBisim :
-    {A : Type ℓ} {B : A → Type ℓ}
-    {X : Type ℓ} {xc : X → P A B X}
-  → (R : X → X → Type ℓ)
+    {xc : X → P A B X}
+  → (R : Rel X)
   → isRuttenBisim xc R
-  → isBisim {B = B} X (λ x → fst (xc x)) (λ x b → snd (xc x) b) R
+  → isBisimOn xc R
 isRuttenBisim→isBisim R (γR , h₁ , h₂) {x} {y} r =
   record { b-shape = fst st ; b-pos = snd st }
   where
@@ -317,12 +311,11 @@ isRuttenBisim→isBisim R (γR , h₁ , h₂) {x} {y} r =
    throughout R, yields the construction, implies Bisim; and Bisim
    itself supports the construction (isBisim→isRuttenBisim). -}
 Bisim-weakest :
-    {A : Type ℓ} {B : A → Type ℓ}
-    {X : Type ℓ} {xc : X → P A B X}
-  → (Φ : (X → X → Type ℓ) → X → X → Type ℓ)
-  → ((R : X → X → Type ℓ) → (∀ {x y} → R x y → Φ R x y) → isRuttenBisim xc R)
-  → (R : X → X → Type ℓ) → (∀ {x y} → R x y → Φ R x y)
-  → isBisim {B = B} X (λ x → fst (xc x)) (λ x b → snd (xc x) b) R
+    {xc : X → P A B X}
+  → (Φ : Rel X → Rel X)
+  → ((R : Rel X) → (∀ {x y} → R x y → Φ R x y) → isRuttenBisim xc R)
+  → (R : Rel X) → (∀ {x y} → R x y → Φ R x y)
+  → isBisimOn xc R
 Bisim-weakest Φ supports R hR = isRuttenBisim→isBisim R (supports R hR)
 
 {- 
@@ -331,21 +324,19 @@ Bisim-weakest Φ supports R hR = isRuttenBisim→isBisim R (supports R hR)
    Rutten graph argument: both graph projections are coalgebra
    morphisms, and finality forces them equal. -}
 coind-from-isFinal :
-    {A : Type ℓ} {B : A → Type ℓ}
-    {X : Type ℓ} {xc : X → P A B X}
+    {xc : X → P A B X}
   → isFinal (X , xc)
-  → (R : X → X → Type ℓ)
-  → (isBis : ∀ {x y} → R x y → Bisim {B = B} X (λ x → fst (xc x))
-                                       (λ x b → snd (xc x) b) R x y)
+  → (R : Rel X)
+  → isBisimOn xc R
   → ∀ {x y} → R x y → x ≡ y
-coind-from-isFinal {A = A} {B = B} {X = X} {xc = xc} wf R isBis {x} {y} r =
+coind-from-isFinal {X = X} {A = A} {B = B} {xc = xc} wf R isBis {x} {y} r =
   subst (λ a → a ≡ y)
         (λ i → fst-eq i (x , y , r))
         (λ i → snd-eq i (x , y , r))
   where
     rb = isBisim→isRuttenBisim {xc = xc} R isBis
 
-    wf-data = wf (Rel-Total R , fst rb)
+    wf-data = wf (Graph R , fst rb)
 
     fst-eq : fst (fst wf-data) ≡ (λ q → fst q)
     fst-eq = snd wf-data (λ q → fst q) (fst (snd rb))
@@ -356,11 +347,10 @@ coind-from-isFinal {A = A} {B = B} {X = X} {xc = xc} wf R isBis {x} {y} r =
 -- Forward: the rules give finality.  rec + β package as a
 -- coalgebra morphism; η gives function-level uniqueness.
 HasMRules→isFinal :
-    {A : Type ℓ} {B : A → Type ℓ}
-    {X : Type ℓ} {s : X → A} {p : (x : X) → B (s x) → X}
-  → HasMRules {A = A} { B = B } X s p
-  → isFinal {A = A} {B = B} (X , λ x → s x , p x)
-HasMRules→isFinal {A = A} {B = B} {X = X} {s = s} {p = p} rules (D , e) =
+    {s : X → A} {p : (x : X) → B (s x) → X}
+  → HasMRules {A = A} {B = B} X s p
+  → isFinal {A = A} {B = B} (inducedCoalg X s p)
+HasMRules→isFinal {X = X} {A = A} {B = B} {s = s} {p = p} rules (D , e) =
     (rec rules D sD pD , r-hom)
   , (λ h' h'-hom → sym (η rules D sD pD h'
                           (λ d i → fst (h'-hom (~ i) d))
@@ -372,7 +362,7 @@ HasMRules→isFinal {A = A} {B = B} {X = X} {s = s} {p = p} rules (D , e) =
     pD d b = snd (e d) b
     r : D → X
     r = rec rules D sD pD
-    r-hom : isCoalgHom (D , e) (X , λ x → s x , p x) r
+    r-hom : isCoalgHom (D , e) (inducedCoalg X s p) r
     r-hom i d =
       β-shape rules D sD pD d (~ i) ,
       λ b → β-pos rules D sD pD d (~ i) b
@@ -380,28 +370,27 @@ HasMRules→isFinal {A = A} {B = B} {X = X} {s = s} {p = p} rules (D , e) =
 -- Backward: finality gives the rules.  rec, β-shape, β-pos, η read
 -- off from the isFinal data.
 isFinal→HasMRules :
-    {A : Type ℓ} {B : A → Type ℓ}
-    {X : Type ℓ} {s : X → A} {p : (x : X) → B (s x) → X}
-  → isFinal {A = A} {B = B} (X , λ x → s x , p x)
+    {s : X → A} {p : (x : X) → B (s x) → X}
+  → isFinal {A = A} {B = B} (inducedCoalg X s p)
   → HasMRules X s p
-isFinal→HasMRules {A = A} {B = B} {X = X} {s = s} {p = p} wf = r
+isFinal→HasMRules {X = X} {A = A} {B = B} {s = s} {p = p} wf = r
   where
     -- The result type is annotated explicitly so the record's implicit
     -- `B` is pinned to the telescope `B` (it is not inferable from
     -- `X`/`s`/`p` alone, and there is no longer a `coind` field to fix it).
     r : HasMRules {A = A} {B = B} X s p
     r = record
-      { rec     = λ C sC pC → fst (fst (wf (C , λ c → sC c , pC c)))
-      ; β-shape = λ C sC pC c i → fst (snd (fst (wf (C , λ c' → sC c' , pC c'))) (~ i) c)
-      ; β-pos   = λ C sC pC c i → snd (snd (fst (wf (C , λ c' → sC c' , pC c'))) (~ i) c)
+      { rec     = λ C sC pC → fst (fst (wf (inducedCoalg C sC pC)))
+      ; β-shape = λ C sC pC c i → fst (snd (fst (wf (inducedCoalg C sC pC))) (~ i) c)
+      ; β-pos   = λ C sC pC c i → snd (snd (fst (wf (inducedCoalg C sC pC))) (~ i) c)
       ; η       = λ C sC pC h' h-shape h-pos →
-                    sym (snd (wf (C , λ c → sC c , pC c)) h'
+                    sym (snd (wf (inducedCoalg C sC pC)) h'
                            (λ i c → h-shape c (~ i) , λ b → h-pos c (~ i) b))
       }
 
 -- Section 4.3: M itself has the M-rules (the M record's destructors are
 -- `shape`/`pos`).
-M-HasMRules : {A : Type ℓ} {B : A → Type ℓ} → HasMRules (M A B) shape pos
+M-HasMRules : HasMRules (M A B) shape pos
 M-HasMRules = isFinal→HasMRules M-isFinal
 
 -- Definition 4.14 (coinduction is derivable, not a rule)
@@ -409,11 +398,10 @@ M-HasMRules = isFinal→HasMRules M-isFinal
 -- M-rules, not carried as a field: rec/β/η give finality, and
 -- finality yields coind by the Rutten graph argument.
 HasMRules-coind :
-    {A : Type ℓ} {B : A → Type ℓ}
-    {X : Type ℓ} {s : X → A} {p : (x : X) → B (s x) → X}
+    {s : X → A} {p : (x : X) → B (s x) → X}
   → HasMRules X s p
-  → (R : X → X → Type ℓ)
-  → (∀ {x y} → R x y → Bisim {B = B} X s p R x y)
+  → (R : Rel X)
+  → isBisim {B = B} X s p R
   → ∀ {x y} → R x y → x ≡ y
 HasMRules-coind rules = coind-from-isFinal (HasMRules→isFinal rules)
 
@@ -423,10 +411,9 @@ HasMRules-coind rules = coind-from-isFinal (HasMRules→isFinal rules)
 
 -}
 HasMRules-≃-isFinal :
-    {A : Type ℓ} {B : A → Type ℓ}
-    {X : Type ℓ} {s : X → A} {p : (x : X) → B (s x) → X}
-  → HasMRules {B = B} X s p ≃ isFinal {A = A} {B = B} (X , λ x → s x , p x)
-HasMRules-≃-isFinal {A = A} {B = B} {X = X} {s = s} {p = p} = record
+    {s : X → A} {p : (x : X) → B (s x) → X}
+  → HasMRules {B = B} X s p ≃ isFinal {A = A} {B = B} (inducedCoalg X s p)
+HasMRules-≃-isFinal {X = X} {A = A} {B = B} {s = s} {p = p} = record
   { fwd      = HasMRules→isFinal
   ; bwd-L    = isFinal→HasMRules
   ; leftInv  = λ rules i → record
@@ -448,7 +435,6 @@ HasMRules-≃-isFinal {A = A} {B = B} {X = X} {s = s} {p = p} = record
 
 -- Composition of coalgebra morphisms is a coalgebra morphism.
 ∘-isCoalgHom :
-  {A : Type ℓ} {B : A → Type ℓ}
   {C₁ C₂ C₃ : P-Coalg A B}
   {f : CoalgCarrier C₁ → CoalgCarrier C₂}
   {g : CoalgCarrier C₂ → CoalgCarrier C₃}
@@ -459,17 +445,15 @@ HasMRules-≃-isFinal {A = A} {B = B} {X = X} {s = s} {p = p} = record
 
 -- The type of final P A B-coalgebras.
 FinalCoalg : (A : Type ℓ) (B : A → Type ℓ) → Type (lsuc ℓ)
-FinalCoalg {ℓ = ℓ} A B =
+FinalCoalg A B =
   Σ (Type ℓ) (λ X →
     Σ (X → P A B X) (λ xc →
       isFinal (X , xc)))
 
-M-as-Final : {A : Type ℓ} {B : A → Type ℓ} → FinalCoalg A B
+M-as-Final : FinalCoalg A B
 M-as-Final {A = A} {B = B} = (M A B , outM , M-isFinal)
 
-M-Final-Iso :
-  {A : Type ℓ} {B : A → Type ℓ}
-  → (W : FinalCoalg A B) → Iso (M A B) (fst W)
+M-Final-Iso : (W : FinalCoalg A B) → Iso (M A B) (fst W)
 M-Final-Iso {A = A} {B = B} (X , xc , wX) = record
   { fwd      = g-fun
   ; bwd-L    = f-fun
@@ -478,32 +462,30 @@ M-Final-Iso {A = A} {B = B} (X , xc , wX) = record
   ; rightInv = λ x → λ i → ((sym gf-eq) ∙ idX-eq) i x
   }
   where
-    M-coalg : P-Coalg A B
-    M-coalg = (M A B , outM)
 
     -- f : X → M and g : M → X from the two corecs.
     f-data = M-isFinal (X , xc)
     f-fun  : X → M A B
     f-fun  = fst (fst f-data)
-    f-hom  : isCoalgHom (X , xc) M-coalg f-fun
+    f-hom  : isCoalgHom (X , xc) (M-Coalg A B) f-fun
     f-hom  = snd (fst f-data)
 
-    g-data = wX M-coalg
+    g-data = wX (M-Coalg A B)
     g-fun  : M A B → X
     g-fun  = fst (fst g-data)
-    g-hom  : isCoalgHom M-coalg (X , xc) g-fun
+    g-hom  : isCoalgHom (M-Coalg A B) (X , xc) g-fun
     g-hom  = snd (fst g-data)
 
     -- id and round-trips as coalgebra morphisms.
     idX-hom : isCoalgHom (X , xc) (X , xc) (λ x → x)
     idX-hom = refl
-    idM-hom : isCoalgHom M-coalg M-coalg (λ x → x)
+    idM-hom : isCoalgHom (M-Coalg A B) (M-Coalg A B) (λ x → x)
     idM-hom = refl
     gf-hom  : isCoalgHom (X , xc) (X , xc) (λ x → g-fun (f-fun x))
-    gf-hom  = ∘-isCoalgHom {C₁ = X , xc} {C₂ = M-coalg} {C₃ = X , xc}
+    gf-hom  = ∘-isCoalgHom {C₁ = X , xc} {C₂ = M-Coalg A B} {C₃ = X , xc}
                             {f = f-fun} {g = g-fun} f-hom g-hom
-    fg-hom  : isCoalgHom M-coalg M-coalg (λ m → f-fun (g-fun m))
-    fg-hom  = ∘-isCoalgHom {C₁ = M-coalg} {C₂ = X , xc} {C₃ = M-coalg}
+    fg-hom  : isCoalgHom (M-Coalg A B) (M-Coalg A B) (λ m → f-fun (g-fun m))
+    fg-hom  = ∘-isCoalgHom {C₁ = M-Coalg A B} {C₂ = X , xc} {C₃ = M-Coalg A B}
                             {f = g-fun} {g = f-fun} g-hom f-hom
 
     -- Uniqueness identifies the round-trips with id.
@@ -511,10 +493,10 @@ M-Final-Iso {A = A} {B = B} (X , xc , wX) = record
     idX-eq = snd (wX (X , xc)) (λ x → x) idX-hom
     gf-eq  : fst (fst (wX (X , xc))) ≡ (λ x → g-fun (f-fun x))
     gf-eq  = snd (wX (X , xc)) _ gf-hom
-    idM-eq : fst (fst (M-isFinal M-coalg)) ≡ (λ x → x)
-    idM-eq = snd (M-isFinal M-coalg) (λ x → x) idM-hom
-    fg-eq  : fst (fst (M-isFinal M-coalg)) ≡ (λ m → f-fun (g-fun m))
-    fg-eq  = snd (M-isFinal M-coalg) _ fg-hom
+    idM-eq : fst (fst (M-isFinal (M-Coalg A B))) ≡ (λ x → x)
+    idM-eq = snd (M-isFinal (M-Coalg A B)) (λ x → x) idM-hom
+    fg-eq  : fst (fst (M-isFinal (M-Coalg A B))) ≡ (λ m → f-fun (g-fun m))
+    fg-eq  = snd (M-isFinal (M-Coalg A B)) _ fg-hom
 
 {-
    Homotopy finality.
@@ -531,22 +513,16 @@ M-Final-Iso {A = A} {B = B} (X , xc , wX) = record
 -- (a) Strong (homotopy) finality — uniqueness up to a Σ-Path including
 -- the homomorphism-witness component.  Cannot be proven for general M
 -- without extra hypotheses (e.g. A : Set, à la Cubical.Codata.Containers).
-isHFinal : {A : Type ℓ} {B : A → Type ℓ} → P-Coalg A B → Type (lsuc ℓ)
-isHFinal {A = A} {B = B} F =
-  (C : P-Coalg A B)
-  → Σ (Σ (CoalgCarrier C → CoalgCarrier F) (isCoalgHom C F))
-      (λ h → (g : Σ (CoalgCarrier C → CoalgCarrier F) (isCoalgHom C F)) → h ≡ g)
+isHFinal : P-Coalg A B → Type (lsuc ℓ)
+isHFinal {A = A} {B = B} F = (C : P-Coalg A B) → isContr (CoalgHom C F)
 
 {- Specialisation of coind-from-isFinal to (M, outM): recovers
    M-coind from finality of M. -}
 M-coind-from-isFinal :
-    {A : Type ℓ} {B : A → Type ℓ}
-  → isFinal (M A B , outM)
-  → (R : M A B → M A B → Type ℓ)
-  → (isBis : ∀ {m₀ m₁} → R m₀ m₁ → bisimMR R m₀ m₁)
+    isFinal (M-Coalg A B) → (R : Rel (M A B)) → isBisimMR R
   → ∀ {m₀ m₁} → R m₀ m₁ → m₀ ≡ m₁
-M-coind-from-isFinal wf R isBis =
-  coind-from-isFinal wf R
+M-coind-from-isFinal {A = A} {B = B} wf R isBis =
+  coind-from-isFinal {B = B} {xc = outM} wf R
     (λ r → record { b-shape = shape-≡R (isBis r)
                   ; b-pos   = pos-R    (isBis r) })
 
@@ -568,7 +544,7 @@ M-coind-from-isFinal wf R isBis =
 
    Below we make the equivalence concrete:
 
-       `M-Coind-2D-Type ≃ isHFinal (M A B , outM)`
+       `M-Coind-2D-Type A B ≃ isHFinal (M-Coalg A B)`
 
    as types, with the 2-D principle reified as a type rather than
    assumed as a rule.
@@ -586,15 +562,9 @@ M-coind-from-isFinal wf R isBis =
 -- The signature of a 2-D coinduction principle reified as a type,
 -- so we can *quantify over* and *prove* equivalences involving 2-D
 -- coinduction (rather than assuming it as a rule).
-M-Coind-2D-Type : {A : Type ℓ} {B : A → Type ℓ} → Type (lsuc ℓ)
-M-Coind-2D-Type {ℓ = ℓ} {A = A} {B = B} =
-  (R₂ : {X₀ X₁ Y₀ Y₁ : M A B}
-        (px : X₀ ≡ X₁) (py : Y₀ ≡ Y₁)
-        (p : X₀ ≡ Y₀) (q : X₁ ≡ Y₁) → Type ℓ)
-  (isBis : {X₀ X₁ Y₀ Y₁ : M A B}
-           {px : X₀ ≡ X₁} {py : Y₀ ≡ Y₁}
-           {p : X₀ ≡ Y₀} {q : X₁ ≡ Y₁}
-         → R₂ px py p q → bisim2DR R₂ px py p q)
+M-Coind-2D-Type : (A : Type ℓ) (B : A → Type ℓ) → Type (lsuc ℓ)
+M-Coind-2D-Type A B =
+  (R₂ : SquareRel (M A B)) → isBisim2DR R₂
   → {X₀ X₁ Y₀ Y₁ : M A B}
     {px : X₀ ≡ X₁} {py : Y₀ ≡ Y₁}
     {p : X₀ ≡ Y₀} {q : X₁ ≡ Y₁}
@@ -632,26 +602,8 @@ M-Coind-2D-Type {ℓ = ℓ} {A = A} {B = B} =
 -}
 
 module isHFinal→M-Coind-2D-Proof
-    {A : Type ℓ} {B : A → Type ℓ}
-    (iFC : isHFinal {A = A} {B = B} (M A B , outM)) where
-
-  {-
-      Local abbreviations for the 2-relation signature and
-      its bisim2DR-witness signature — the parameters of
-      `M-coind-2D` everywhere.
-  -}
-  R2Type : Type (lsuc ℓ)
-  R2Type =
-    {X₀ X₁ Y₀ Y₁ : M A B}
-    (px : X₀ ≡ X₁) (py : Y₀ ≡ Y₁)
-    (p : X₀ ≡ Y₀) (q : X₁ ≡ Y₁) → Type ℓ
-
-  isBisType : R2Type → Type ℓ
-  isBisType R₂ =
-    {X₀ X₁ Y₀ Y₁ : M A B}
-    {px : X₀ ≡ X₁} {py : Y₀ ≡ Y₁}
-    {p : X₀ ≡ Y₀} {q : X₁ ≡ Y₁}
-    → R₂ px py p q → bisim2DR R₂ px py p q
+    (iFC : isHFinal (M-Coalg A B))
+    (R₂ : SquareRel (M A B)) (isBis : isBisim2DR R₂) where
 
   {-
       The 2-D graph carrier: 4-tuples of M-elements,
@@ -664,8 +616,8 @@ module isHFinal→M-Coind-2D-Proof
       from `isBis`) into recursive square-data at one
       destructor depth.
   -}
-  Graph2D : R2Type → Type ℓ
-  Graph2D R₂ =
+  Graph2D : Type ℓ
+  Graph2D =
     Σ (M A B) (λ X₀ →
     Σ (M A B) (λ X₁ →
     Σ (M A B) (λ Y₀ →
@@ -677,7 +629,7 @@ module isHFinal→M-Coind-2D-Proof
         R₂ {X₀} {X₁} {Y₀} {Y₁} px py p q))))))))
 
   {-
-      Coalgebra structure on `Graph2D R₂`, given an `isBis`
+      Coalgebra structure on `Graph2D`, given an `isBis`
       witness saying every `R₂`-square's destructors form a
       2-D bisim.
 
@@ -694,7 +646,7 @@ module isHFinal→M-Coind-2D-Proof
           destructor depth. This becomes the P-coalgebra's
           `snd`: at each `b₀₀ : B (shape X₀)`, transport
           through the bisim2D data to derive recursive
-          square data, then pack as another `Graph2D R₂`
+          square data, then pack as another `Graph2D`
           element.
 
       Concrete construction below: pick the (0,0) corner's
@@ -703,19 +655,16 @@ module isHFinal→M-Coind-2D-Proof
       along `shape ∘ p`, `shape ∘ px`, and the diagonal of
       `shape-2D-R (isBis r)`, then call `pos-2D-R (isBis r)`
       to produce the recursive `R₂`-witness, and pack
-      everything as the next `Graph2D R₂` element.
+      everything as the next `Graph2D` element.
   -}
-  graph2D-coalg :
-    (R₂ : R2Type) (isBis : isBisType R₂) →
-    Graph2D R₂ → P A B (Graph2D R₂)
-  graph2D-coalg R₂ isBis
-      (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
+  graph2D-coalg : Graph2D → P A B Graph2D
+  graph2D-coalg (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
     shape X₀ , next-square
     where
       bisR : bisim2DR R₂ px py p q
       bisR = isBis r
 
-      next-square : B (shape X₀) → Graph2D R₂
+      next-square : B (shape X₀) → Graph2D
       next-square b₀₀ =
           pos X₀ b₀₀
         , pos X₁ b₁₀
@@ -733,17 +682,17 @@ module isHFinal→M-Coind-2D-Proof
               `shape ∘ p`, and `b₁₁` along the diagonal of
               `shape-2D-R bisR`.
           -}
-          bpx : PathP (λ j → B (shape (px j))) b₀₀ _
-          bpx j = transp (λ k → B (shape (px (j ∧ k)))) (~ j) b₀₀
-
           b₁₀ : B (shape X₁)
-          b₁₀ = bpx i1
+          b₁₀ = subst (λ x → B (shape x)) px b₀₀
 
-          bp : PathP (λ i → B (shape (p i))) b₀₀ _
-          bp i = transp (λ k → B (shape (p (i ∧ k)))) (~ i) b₀₀
+          bpx : PathP (λ j → B (shape (px j))) b₀₀ b₁₀
+          bpx = subst-filler (λ x → B (shape x)) px b₀₀
 
           b₀₁ : B (shape Y₀)
-          b₀₁ = bp i1
+          b₀₁ = subst (λ x → B (shape x)) p b₀₀
+
+          bp : PathP (λ i → B (shape (p i))) b₀₀ b₀₁
+          bp = subst-filler (λ x → B (shape x)) p b₀₀
 
           {-
               `bq` and `bpy` use `shape-2D-R bisR` as a
@@ -788,26 +737,29 @@ module isHFinal→M-Coind-2D-Proof
           bpy j =
             transp (λ l → B (shape-2D-R bisR (j ∧ l) l)) i0 b₀₀
 
+  Graph2D-Coalg : P-Coalg A B
+  Graph2D-Coalg = (Graph2D , graph2D-coalg)
+
   {-
       The four "corner projections" — each `proj-X` maps a
-      `Graph2D R₂` element to the corresponding corner
+      `Graph2D` element to the corresponding corner
       `M A B`. Each is concretely a Σ-projection chain.
   -}
-  proj-X₀ : (R₂ : R2Type) → Graph2D R₂ → M A B
-  proj-X₀ _ g = fst g
+  proj-X₀ : Graph2D → M A B
+  proj-X₀ g = fst g
 
-  proj-X₁ : (R₂ : R2Type) → Graph2D R₂ → M A B
-  proj-X₁ _ g = fst (snd g)
+  proj-X₁ : Graph2D → M A B
+  proj-X₁ g = fst (snd g)
 
-  proj-Y₀ : (R₂ : R2Type) → Graph2D R₂ → M A B
-  proj-Y₀ _ g = fst (snd (snd g))
+  proj-Y₀ : Graph2D → M A B
+  proj-Y₀ g = fst (snd (snd g))
 
-  proj-Y₁ : (R₂ : R2Type) → Graph2D R₂ → M A B
-  proj-Y₁ _ g = fst (snd (snd (snd g)))
+  proj-Y₁ : Graph2D → M A B
+  proj-Y₁ g = fst (snd (snd (snd g)))
 
   {-
       Each projection should be a coalgebra-hom from
-      `(Graph2D R₂, graph2D-coalg R₂ isBis)` into `(M, outM)`.
+      `(Graph2D, graph2D-coalg)` into `(M, outM)`.
       Concretely the hom-witness comes from
       `bisim2DR (isBis r)`'s destruction at the
       corresponding corner.
@@ -823,10 +775,8 @@ module isHFinal→M-Coind-2D-Proof
       `P-mor proj-X₀ (graph2D-coalg g) = (shape X₀,
        λ b → pos X₀ b) = outM (proj-X₀ g)` on the nose.
   -}
-  proj-X₀-hom :
-    (R₂ : R2Type) (isBis : isBisType R₂) →
-    isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis) (M A B , outM) (proj-X₀ R₂)
-  proj-X₀-hom R₂ isBis = refl
+  proj-X₀-hom : isCoalgHom Graph2D-Coalg (M-Coalg A B) proj-X₀
+  proj-X₀-hom = refl
 
   {-
       The other three projections are NOT strict coalg-homs:
@@ -839,31 +789,25 @@ module isHFinal→M-Coind-2D-Proof
       `coind-from-isFinal` lifted to 2-D.
   -}
 
-  proj-X₁-hom :
-    (R₂ : R2Type) (isBis : isBisType R₂) →
-    isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis) (M A B , outM) (proj-X₁ R₂)
-  proj-X₁-hom R₂ isBis i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
+  proj-X₁-hom : isCoalgHom Graph2D-Coalg (M-Coalg A B) proj-X₁
+  proj-X₁-hom i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
     shape (px i)
     , λ b → pos X₁ (transp (λ j → B (shape (px (i ∨ j)))) i b)
 
-  proj-Y₀-hom :
-    (R₂ : R2Type) (isBis : isBisType R₂) →
-    isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis) (M A B , outM) (proj-Y₀ R₂)
-  proj-Y₀-hom R₂ isBis i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
+  proj-Y₀-hom : isCoalgHom Graph2D-Coalg (M-Coalg A B) proj-Y₀
+  proj-Y₀-hom i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
     shape (p i)
     , λ b → pos Y₀ (transp (λ j → B (shape (p (i ∨ j)))) i b)
 
-  proj-Y₁-hom :
-    (R₂ : R2Type) (isBis : isBisType R₂) →
-    isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis) (M A B , outM) (proj-Y₁ R₂)
-  proj-Y₁-hom R₂ isBis i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
+  proj-Y₁-hom : isCoalgHom Graph2D-Coalg (M-Coalg A B) proj-Y₁
+  proj-Y₁-hom i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
     shape-2D-R (isBis r) i i
     , λ b → pos Y₁ (transp (λ j → B (shape-2D-R (isBis r) (i ∨ j) (i ∨ j))) i b)
 
   {-
       The 2-D extraction step. Given an `R₂`-witness `r`
       with shape `px py p q`, apply `iFC` at the
-      `Graph2D R₂` coalgebra to get the center and Σ-paths
+      `Graph2D` coalgebra to get the center and Σ-paths
       to each projection. The 4 projections give us 4
       "spoke" paths from `center` to the corners (X₀, X₁,
       Y₀, Y₁), and the 2-PathP from `p` to `q` over
@@ -900,46 +844,39 @@ module isHFinal→M-Coind-2D-Proof
   -}
 
   module ExtractCenter
-      (R₂ : R2Type) (isBis : isBisType R₂)
       {X₀ X₁ Y₀ Y₁ : M A B}
       {px : X₀ ≡ X₁} {py : Y₀ ≡ Y₁}
       {p : X₀ ≡ Y₀} {q : X₁ ≡ Y₁}
       (r : R₂ px py p q) where
 
-    g : Graph2D R₂
+    g : Graph2D
     g = X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r
 
-    iFC-data = iFC (Graph2D R₂ , graph2D-coalg R₂ isBis)
+    iFC-data = iFC Graph2D-Coalg
 
-    center : Σ (Graph2D R₂ → M A B)
-               (isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis)
-                           (M A B , outM))
+    center : CoalgHom Graph2D-Coalg (M-Coalg A B)
     center = fst iFC-data
 
-    center-fn : Graph2D R₂ → M A B
+    center-fn : Graph2D → M A B
     center-fn = fst center
 
-    uniq :
-      (g' : Σ (Graph2D R₂ → M A B)
-              (isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis)
-                          (M A B , outM))) →
-      center ≡ g'
+    uniq : (g' : CoalgHom Graph2D-Coalg (M-Coalg A B)) → center ≡ g'
     uniq = snd iFC-data
 
     {-
         The four Σ-paths to each projection.
     -}
-    σ-X₀ : center ≡ (proj-X₀ R₂ , proj-X₀-hom R₂ isBis)
-    σ-X₀ = uniq (proj-X₀ R₂ , proj-X₀-hom R₂ isBis)
+    σ-X₀ : center ≡ (proj-X₀ , proj-X₀-hom)
+    σ-X₀ = uniq (proj-X₀ , proj-X₀-hom)
 
-    σ-X₁ : center ≡ (proj-X₁ R₂ , proj-X₁-hom R₂ isBis)
-    σ-X₁ = uniq (proj-X₁ R₂ , proj-X₁-hom R₂ isBis)
+    σ-X₁ : center ≡ (proj-X₁ , proj-X₁-hom)
+    σ-X₁ = uniq (proj-X₁ , proj-X₁-hom)
 
-    σ-Y₀ : center ≡ (proj-Y₀ R₂ , proj-Y₀-hom R₂ isBis)
-    σ-Y₀ = uniq (proj-Y₀ R₂ , proj-Y₀-hom R₂ isBis)
+    σ-Y₀ : center ≡ (proj-Y₀ , proj-Y₀-hom)
+    σ-Y₀ = uniq (proj-Y₀ , proj-Y₀-hom)
 
-    σ-Y₁ : center ≡ (proj-Y₁ R₂ , proj-Y₁-hom R₂ isBis)
-    σ-Y₁ = uniq (proj-Y₁ R₂ , proj-Y₁-hom R₂ isBis)
+    σ-Y₁ : center ≡ (proj-Y₁ , proj-Y₁-hom)
+    σ-Y₁ = uniq (proj-Y₁ , proj-Y₁-hom)
 
     {-
         The four "spokes": paths in `M A B` from
@@ -960,47 +897,47 @@ module isHFinal→M-Coind-2D-Proof
     {-
         The four EDGE-PARAMETERISED projections + hom-witnesses.
         Each `e-fn-X`-style projection is a k-(or j-)family of
-        functions Graph2D R₂ → M A B; at k=0/i1 it matches one
+        functions Graph2D → M A B; at k=0/i1 it matches one
         of the corner projections (proj-X₀ etc.), and for
         interior k it gives the edge value at that interval.
         Each comes with a hom-witness threading the appropriate
         shape-edge (px / py / p / q) through the A-component and
         a matching transp through the B-component.
     -}
-    p-fn : (k : I) → Graph2D R₂ → M A B
+    p-fn : (k : I) → Graph2D → M A B
     p-fn k g = fst (snd (snd (snd (snd (snd (snd g)))))) k
 
     p-fn-hom : (k : I) →
-      isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis) (M A B , outM) (p-fn k)
+      isCoalgHom Graph2D-Coalg (M-Coalg A B) (p-fn k)
     p-fn-hom k i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
       shape (p (i ∧ k)) ,
       λ b → pos (p k) (transp (λ j → B (shape (p (k ∧ (i ∨ j))))) (i ∨ ~ k) b)
 
-    q-fn : (k : I) → Graph2D R₂ → M A B
+    q-fn : (k : I) → Graph2D → M A B
     q-fn k g = fst (snd (snd (snd (snd (snd (snd (snd g))))))) k
 
     q-fn-hom : (k : I) →
-      isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis) (M A B , outM) (q-fn k)
+      isCoalgHom Graph2D-Coalg (M-Coalg A B) (q-fn k)
     q-fn-hom k i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
       shape-2D-R (isBis r) i (k ∧ i) ,
       λ b → pos (q k) (transp (λ l → B (shape-2D-R (isBis r) (i ∨ l) (k ∧ (i ∨ l)))) i b)
     -- NOTE: q's bq uses φ = i0; the (i ∨ l)-track makes our transp at i=i0
     -- coincide with bq, and at i=i1 reduces to identity. Confirmed at endpoints.
 
-    px-fn : (j : I) → Graph2D R₂ → M A B
+    px-fn : (j : I) → Graph2D → M A B
     px-fn j g = fst (snd (snd (snd (snd g)))) j
 
     px-fn-hom : (j : I) →
-      isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis) (M A B , outM) (px-fn j)
+      isCoalgHom Graph2D-Coalg (M-Coalg A B) (px-fn j)
     px-fn-hom j i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
       shape (px (i ∧ j)) ,
       λ b → pos (px j) (transp (λ k → B (shape (px (j ∧ (i ∨ k))))) (i ∨ ~ j) b)
 
-    py-fn : (j : I) → Graph2D R₂ → M A B
+    py-fn : (j : I) → Graph2D → M A B
     py-fn j g = fst (snd (snd (snd (snd (snd g))))) j
 
     py-fn-hom : (j : I) →
-      isCoalgHom (Graph2D R₂ , graph2D-coalg R₂ isBis) (M A B , outM) (py-fn j)
+      isCoalgHom Graph2D-Coalg (M-Coalg A B) (py-fn j)
     py-fn-hom j i (X₀ , X₁ , Y₀ , Y₁ , px , py , p , q , r) =
       shape-2D-R (isBis r) (j ∧ i) i ,
       λ b → pos (py j) (transp (λ l → B (shape-2D-R (isBis r) ((i ∨ l) ∧ j) (i ∨ l))) i b)
@@ -1051,12 +988,11 @@ module isHFinal→M-Coind-2D-Proof
       computing as constant outM X₀).
   -}
   result :
-    (R₂ : R2Type) (isBis : isBisType R₂)
     {X₀ X₁ Y₀ Y₁ : M A B}
     {px : X₀ ≡ X₁} {py : Y₀ ≡ Y₁}
     {p : X₀ ≡ Y₀} {q : X₁ ≡ Y₁}
     → R₂ px py p q → PathP (λ j → px j ≡ py j) p q
-  result R₂ isBis {X₀} {X₁} {Y₀} {Y₁} {px} {py} {p} {q} r j k =
+  result {X₀} {X₁} {Y₀} {Y₁} {px} {py} {p} {q} r j k =
     primHComp
       (λ l → λ where
         (j = i0) → EC.spoke-p k l
@@ -1064,12 +1000,9 @@ module isHFinal→M-Coind-2D-Proof
         (k = i0) → EC.spoke-px j l
         (k = i1) → EC.spoke-py j l)
       (EC.center-fn EC.g)
-    where module EC = ExtractCenter R₂ isBis r
+    where module EC = ExtractCenter r
 
-isHFinal→M-Coind-2D :
-    {A : Type ℓ} {B : A → Type ℓ}
-  → isHFinal {A = A} {B = B} (M A B , outM)
-  → M-Coind-2D-Type {A = A} {B = B}
+isHFinal→M-Coind-2D : isHFinal (M-Coalg A B) → M-Coind-2D-Type A B
 isHFinal→M-Coind-2D iFC =
   isHFinal→M-Coind-2D-Proof.result iFC
 
@@ -1100,14 +1033,10 @@ isHFinal→M-Coind-2D iFC =
 -- Kept for reference: `isHFinal M` is a proposition.
 -- Not used in the biimplication below, but documents what we
 -- know about the right-hand side.
-isContr-isHFinal : {A : Type ℓ} {B : A → Type ℓ}
-                       (F : P-Coalg A B) (C : P-Coalg A B) →
-                       isProp (isContr
-                         (Σ (CoalgCarrier C → CoalgCarrier F) (isCoalgHom C F)))
+isContr-isHFinal : (F C : P-Coalg A B) → isProp (isContr (CoalgHom C F))
 isContr-isHFinal _ _ = isPropIsContr
 
-isHFinal-isProp : {A : Type ℓ} {B : A → Type ℓ}
-                      {F : P-Coalg A B} → isProp (isHFinal F)
+isHFinal-isProp : {F : P-Coalg A B} → isProp (isHFinal F)
 isHFinal-isProp {F = F} =
   isPropΠ (λ C → isContr-isHFinal F C)
 
@@ -1129,7 +1058,7 @@ isHFinal-isProp {F = F} =
    are a genuine type equivalence with homotopy-finality of the
    induced coalgebra `(X, λ x → (s x, p x))`:
 
-       HasHMRules {A = A} {B = B} X s p  ≃  isHFinal (X , λ x → s x , p x).
+       HasHMRules {A = A} {B = B} X s p  ≃  isHFinal (inducedCoalg X s p).
 
    Unlike the fixed-M `M-Coind-2D-↔-isHFinal`, the coalgebra `(s, p)`
    is a parameter on *both* sides, so nothing collapses to a bare
@@ -1140,8 +1069,7 @@ isHFinal-isProp {F = F} =
 -- The M-homomorphism space: functions `C → X` with the M-rules
 -- hom-witness (shape/pos), the traditional-style encoding of a coalgebra
 -- homomorphism used by `HasMRules`.
-MHom : {A : Type ℓ} {B : A → Type ℓ}
-       (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X)
+MHom : (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X)
        (C : Type ℓ) (sC : C → A) (pC : (c : C) → B (sC c) → C)
      → Type ℓ
 MHom {B = B} X s p C sC pC =
@@ -1157,9 +1085,9 @@ MHom {B = B} X s p C sC pC =
    `η`, identifying any M-homomorphism bundle `(h, h-shape, h-pos)`
    with the corecursor bundle `(rec, β-shape, β-pos)` in one Σ-path.
    Contractibility of `MHom` is derived (`HasHMRules→homContr`). -}
-record HasHMRules {A : Type ℓ} {B : A → Type ℓ}
-                  (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X)
-                  : Type (lsuc ℓ) where
+record HasHMRules
+  (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X)
+  : Type (lsuc ℓ) where
   field
     rec : (C : Type ℓ) (sC : C → A) (pC : (c : C) → B (sC c) → C)
         → C → X
@@ -1178,37 +1106,31 @@ record HasHMRules {A : Type ℓ} {B : A → Type ℓ}
               , (λ c → β-shape C sC pC c)
               , (λ c → β-pos C sC pC c) )
 
-module _ {A : Type ℓ} {B : A → Type ℓ}
-         (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X) where
+module _ (X : Type ℓ) (s : X → A) (p : (x : X) → B (s x) → X) where
 
   -- `MHom ⇄ CoalgHom`, a definitional iso (both round-trips `refl`): the
   -- shape/pos witness is just the coalgebra-hom path read componentwise
   -- (up to interval reversal).
-  MHom→CoalgHom :
-      (C : Type ℓ) (sC : C → A) (pC : (c : C) → B (sC c) → C)
-    → MHom {A = A} {B = B} X s p C sC pC
-    → CoalgHom {A = A} {B = B} (C , λ c → sC c , pC c) (X , λ x → s x , p x)
-  MHom→CoalgHom C sC pC (h , hs , hp) =
-    h , (λ i c → hs c (~ i) , λ b → hp c (~ i) b)
+  module _ (C : Type ℓ) (sC : C → A) (pC : (c : C) → B (sC c) → C) where
 
-  CoalgHom→MHom :
-      (C : Type ℓ) (sC : C → A) (pC : (c : C) → B (sC c) → C)
-    → CoalgHom {A = A} {B = B} (C , λ c → sC c , pC c) (X , λ x → s x , p x)
-    → MHom {A = A} {B = B} X s p C sC pC
-  CoalgHom→MHom C sC pC (h , k) =
-    h , (λ c i → fst (k (~ i) c)) , (λ c i → snd (k (~ i) c))
+    MHom→CoalgHom : MHom {A = A} {B = B} X s p C sC pC
+                  → CoalgHom {A = A} {B = B} (inducedCoalg C sC pC) (inducedCoalg X s p)
+    MHom→CoalgHom (h , hs , hp) =
+      h , (λ i c → hs c (~ i) , λ b → hp c (~ i) b)
 
-  MHom→CoalgHom→MHom :
-      (C : Type ℓ) (sC : C → A) (pC : (c : C) → B (sC c) → C)
-      (m : MHom {A = A} {B = B} X s p C sC pC)
-    → CoalgHom→MHom C sC pC (MHom→CoalgHom C sC pC m) ≡ m
-  MHom→CoalgHom→MHom C sC pC m = refl
+    CoalgHom→MHom : CoalgHom {A = A} {B = B} (inducedCoalg C sC pC) (inducedCoalg X s p)
+                  → MHom {A = A} {B = B} X s p C sC pC
+    CoalgHom→MHom (h , k) =
+      h , (λ c i → fst (k (~ i) c)) , (λ c i → snd (k (~ i) c))
 
-  CoalgHom→MHom→CoalgHom :
-      (C : Type ℓ) (sC : C → A) (pC : (c : C) → B (sC c) → C)
-      (k : CoalgHom {A = A} {B = B} (C , λ c → sC c , pC c) (X , λ x → s x , p x))
-    → MHom→CoalgHom C sC pC (CoalgHom→MHom C sC pC k) ≡ k
-  CoalgHom→MHom→CoalgHom C sC pC k = refl
+    MHom→CoalgHom→MHom : (m : MHom {A = A} {B = B} X s p C sC pC)
+                       → CoalgHom→MHom (MHom→CoalgHom m) ≡ m
+    MHom→CoalgHom→MHom m = refl
+
+    CoalgHom→MHom→CoalgHom :
+        (k : CoalgHom {A = A} {B = B} (inducedCoalg C sC pC) (inducedCoalg X s p))
+      → MHom→CoalgHom (CoalgHom→MHom k) ≡ k
+    CoalgHom→MHom→CoalgHom k = refl
 
   -- The corecursor bundle `(rec, β-shape, β-pos)` as a point of `MHom`.
   recMHom : (hm : HasHMRules {A = A} {B = B} X s p)
@@ -1254,7 +1176,7 @@ module _ {A : Type ℓ} {B : A → Type ℓ}
                   (HasHMRules→homContr x) (HasHMRules→homContr y))
 
   HasHMRules→isHFinal :
-      HasHMRules {A = A} {B = B} X s p → isHFinal {A = A} {B = B} (X , λ x → s x , p x)
+      HasHMRules {A = A} {B = B} X s p → isHFinal {A = A} {B = B} (inducedCoalg X s p)
   HasHMRules→isHFinal hm (C , γC) =
     retract-isContr
       (MHom→CoalgHom C (λ c → fst (γC c)) (λ c → snd (γC c)))
@@ -1263,26 +1185,26 @@ module _ {A : Type ℓ} {B : A → Type ℓ}
       (HasHMRules→homContr hm C (λ c → fst (γC c)) (λ c → snd (γC c)))
 
   isHFinal→HasHMRules :
-      isHFinal {A = A} {B = B} (X , λ x → s x , p x) → HasHMRules {A = A} {B = B} X s p
+      isHFinal {A = A} {B = B} (inducedCoalg X s p) → HasHMRules {A = A} {B = B} X s p
   isHFinal→HasHMRules iFC = homContr→HasHMRules (λ C sC pC →
     retract-isContr
       (CoalgHom→MHom C sC pC)
       (MHom→CoalgHom C sC pC)
       (MHom→CoalgHom→MHom C sC pC)
-      (iFC (C , λ c → sC c , pC c)))
+      (iFC (inducedCoalg C sC pC)))
 
   -- Theorem 4.21 ((Homotopy) M-Types are (Homotopy) Final Coalgebras), part (2)
   -- The genuine type equivalence, dual to `HasMRules-≃-isFinal` one
   -- h-level up.  Both sides are propositions, so the biimplication is an
   -- equivalence.
   HasHMRules-≃-isHFinal :
-      HasHMRules {A = A} {B = B} X s p ≃ isHFinal {A = A} {B = B} (X , λ x → s x , p x)
+      HasHMRules {A = A} {B = B} X s p ≃ isHFinal {A = A} {B = B} (inducedCoalg X s p)
   HasHMRules-≃-isHFinal = record
     { fwd      = HasHMRules→isHFinal
     ; bwd-L    = isHFinal→HasHMRules
     ; leftInv  = λ hm → isProp-HasHMRules
                           (isHFinal→HasHMRules (HasHMRules→isHFinal hm)) hm
     ; bwd-R    = isHFinal→HasHMRules
-    ; rightInv = λ f → isHFinal-isProp {A = A} {B = B} {F = X , λ x → s x , p x}
+    ; rightInv = λ f → isHFinal-isProp {A = A} {B = B} {F = inducedCoalg X s p}
                           (HasHMRules→isHFinal (isHFinal→HasHMRules f)) f
     }

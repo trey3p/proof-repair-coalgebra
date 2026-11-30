@@ -27,7 +27,12 @@ open import inductive-repair.conversion
    `fullAlgIso` below.
 -}
 
-module inductive-repair.config-alg-equiv where
+module inductive-repair.config-alg-equiv {l : Level} where
+
+    private variable
+      A   : Type l
+      B   : A → Type l
+      C D : Type l
 
    {-
         Definition 3.6 (remark): forgetting the homomorphism witnesses,
@@ -37,8 +42,7 @@ module inductive-repair.config-alg-equiv where
         by projecting the bi-invertibility equations to the
         carrier (`ap fst`, then `happly`).
     -}
-    algEquivToTypeEquiv : {l : Level} {A : Type l} {B : A → Type l}
-                          {X Y : P-Alg {ℓ₃ = l} A B} →
+    algEquivToTypeEquiv : {X Y : P-Alg {ℓ₃ = l} A B} →
                           AlgEquiv X Y → Carrier X ≃ Carrier Y
     algEquivToTypeEquiv (fwd , (ginv , ginv-eq) , (hinv , hinv-eq)) = record
       { f = fwd  .fst
@@ -52,7 +56,7 @@ module inductive-repair.config-alg-equiv where
         The `PAlgConfig` a `Config` converts to — named so it can
         appear in the type of `configToAlgIso` below.
     -}
-    cfgPAlg : {l : Level} {C D : Type l} {sig : Signature {l}} →
+    cfgPAlg : {sig : Signature {l}} →
               Config sig C D → PAlgConfig C D
     cfgPAlg {sig = sig} cfg = configToPalg (record { sig = sig ; config = cfg })
 
@@ -69,13 +73,13 @@ module inductive-repair.config-alg-equiv where
         source's initiality.
     -}
     configToAlgIso :
-        {l : Level} {C D : Type l} {sig : Signature {l}} (cfg : Config sig C D) →
+        {sig : Signature {l}} (cfg : Config sig C D) →
         AlgEquiv (C , InitAlgOn.sup (AlgConfig.initAlgC (PAlgConfig.algConfig (cfgPAlg cfg))))
                  (D , InitAlgOn.sup (AlgConfig.initAlgD (PAlgConfig.algConfig (cfgPAlg cfg))))
           × isInitAlg (C , InitAlgOn.sup (AlgConfig.initAlgC (PAlgConfig.algConfig (cfgPAlg cfg))))
     configToAlgIso cfg =
-        algConfigToAlgEquiv A B algConfig , InitAlgOn.isInit (AlgConfig.initAlgC algConfig)
-      where open PAlgConfig (cfgPAlg cfg)
+        algConfigToAlgEquiv A₀ B₀ algConfig , InitAlgOn.isInit (AlgConfig.initAlgC algConfig)
+      where open PAlgConfig (cfgPAlg cfg) renaming (A to A₀ ; B to B₀)
 
     {-
         Reverse (upgrade of `equivToConfig`): the source's
@@ -84,11 +88,10 @@ module inductive-repair.config-alg-equiv where
         transfers it to `D` along the carrier equivalence.
     -}
     algIsoToConfig :
-        {l : Level} {C D : Type l} {A : Type l} {B : A → Type l}
         {supC : P A B C → C} {supD : P A B D → D} →
         AlgEquiv (C , supC) (D , supD) × isInitAlg (C , supC) →
-        Config (WTypeSignature {l} A B) C D
-    algIsoToConfig {C = C} {A = A} {B} {supC} (e , isInitC) =
+        Config (WTypeSignature A B) C D
+    algIsoToConfig {A = A} {B = B} {C = C} {supC = supC} (e , isInitC) =
         equivToConfig (initToHalf.initAlgToIndAlg A B initC) (algEquivToTypeEquiv e)
       where
         initC : InitAlgOn A B C
@@ -112,8 +115,7 @@ module inductive-repair.config-alg-equiv where
        initiality from the isomorphism).
     -}
 
-    AlgInitEquiv : {l : Level} (A : Type l) (B : A → Type l) (C D : Type l) →
-                 Type (lsuc l)
+    AlgInitEquiv : (A : Type l) (B : A → Type l) (C D : Type l) → Type (lsuc l)
     AlgInitEquiv A B C D =
       Σ (P A B C → C) λ supC →
       Σ (P A B D → D) λ supD →
@@ -129,7 +131,7 @@ module inductive-repair.config-alg-equiv where
        `isProp-AlgEquiv` against substituted record literals — do
        not unfold when `to-from'` / `from-to'` below are elaborated. -}
     private
-      module FAI {l : Level} {A : Type l} {B : A → Type l} {C D : Type l} where
+      module FAI {A : Type l} {B : A → Type l} {C D : Type l} where
 
         fai-to : AlgConfig A B C D → AlgInitEquiv A B C D
         fai-to cfg =
@@ -163,8 +165,7 @@ module inductive-repair.config-alg-equiv where
                     (algConfigToAlgEquiv A B (fai-from (supC , supD , (e , ic))))
                     e)
 
-    fullAlgIso : {l : Level} {A : Type l} {B : A → Type l} {C D : Type l} →
-                 AlgConfig A B C D ≃ AlgInitEquiv A B C D
+    fullAlgIso : AlgConfig A B C D ≃ AlgInitEquiv A B C D
     fullAlgIso = record
       { f = FAI.fai-to     ; g = FAI.fai-from
       ; η = FAI.fai-to-from ; h = FAI.fai-from
@@ -183,15 +184,11 @@ module inductive-repair.config-alg-equiv where
        target correspondence at the `Config` (not `AlgConfig`) level.
     -}
 
-    wConfigToAlgInitEquiv :
-        {l : Level} {A : Type l} {B : A → Type l} {C D : Type l} →
-        WTypeConfig {l} A B C D → AlgInitEquiv A B C D
-    wConfigToAlgInitEquiv {A = A} {B} cfg = _≃_.f fullAlgIso (wToAlg A B cfg)
+    wConfigToAlgInitEquiv : WTypeConfig A B C D → AlgInitEquiv A B C D
+    wConfigToAlgInitEquiv {A = A} {B = B} cfg = _≃_.f fullAlgIso (wToAlg A B cfg)
 
-    algInitEquivToWConfig :
-        {l : Level} {A : Type l} {B : A → Type l} {C D : Type l} →
-        AlgInitEquiv A B C D → WTypeConfig {l} A B C D
-    algInitEquivToWConfig {A = A} {B} d = record
+    algInitEquivToWConfig : AlgInitEquiv A B C D → WTypeConfig A B C D
+    algInitEquivToWConfig {A = A} {B = B} d = record
       { indAlgC = initToHalf.initAlgToIndAlg A B (AlgConfig.initAlgC acfg)
       ; indAlgD = initToHalf.initAlgToIndAlg A B (AlgConfig.initAlgD acfg) }
       where acfg = _≃_.g fullAlgIso d
@@ -212,28 +209,28 @@ module inductive-repair.config-alg-equiv where
        `fullAlgIso` gives the rest.
     -}
 
-    module _ {l : Level} {A : Type l} {B : A → Type l} {C D : Type l} where
+    module _ {A : Type l} {B : A → Type l} {C D : Type l} where
 
       private
-        mkW : WTypeIndAlg {l} A B C → WTypeIndAlg {l} A B D → WTypeConfig {l} A B C D
+        mkW : WTypeIndAlg A B C → WTypeIndAlg A B D → WTypeConfig A B C D
         mkW iC iD = record { indAlgC = iC ; indAlgD = iD }
 
-        mkWFromAlg : AlgConfig A B C D → WTypeConfig {l} A B C D
+        mkWFromAlg : AlgConfig A B C D → WTypeConfig A B C D
         mkWFromAlg acfg = mkW (bridgeBwd (AlgConfig.initAlgC acfg))
                               (bridgeBwd (AlgConfig.initAlgD acfg))
 
         mkA : InitAlgOn A B C → InitAlgOn A B D → AlgConfig A B C D
         mkA pC pD = record { initAlgC = pC ; initAlgD = pD }
 
-        to' : WTypeConfig {l} A B C D → AlgInitEquiv A B C D
+        to' : WTypeConfig A B C D → AlgInitEquiv A B C D
         to' = wConfigToAlgInitEquiv
 
-        from' : AlgInitEquiv A B C D → WTypeConfig {l} A B C D
+        from' : AlgInitEquiv A B C D → WTypeConfig A B C D
         from' = algInitEquivToWConfig
 
         {- `from ∘ to`: first collapse `fullAlgIso.g ∘ fullAlgIso.f` via
            `fullAlgIso.η`, then discharge each component by `bridgeη`. -}
-        to-from' : (cfg : WTypeConfig {l} A B C D) → from' (to' cfg) ≡ cfg
+        to-from' : (cfg : WTypeConfig A B C D) → from' (to' cfg) ≡ cfg
         to-from' cfg =
             ap mkWFromAlg (_≃_.η fullAlgIso (wToAlg A B cfg))
           • ap frame-C (bridgeη iC)
@@ -257,6 +254,6 @@ module inductive-repair.config-alg-equiv where
             frame-C = λ z → mkA z (bridgeFwd (bridgeBwd pD))
 
       -- Theorem 3.11 (W-type Configurations are Unique Algebra Equivalences)
-      wtypeConfigEqv : WTypeConfig {l} A B C D ≃ AlgInitEquiv A B C D
+      wtypeConfigEqv : WTypeConfig A B C D ≃ AlgInitEquiv A B C D
       wtypeConfigEqv = record
         { f = to' ; g = from' ; η = to-from' ; h = from' ; ε = from-to' }

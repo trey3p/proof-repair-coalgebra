@@ -72,21 +72,22 @@ module coinductive-repair.mtype-config {ℓ : Level} where
         recPos (Rec D cs)   (_ , s)  = D ⊎ recPos cs s
 
         {-
-            Polynomial view: `Outputs cs X` is equivalent to a shape
-            together with a function on its recursive positions;
-            `convert` and `unconvert` are the two directions.
+            Polynomial view: `Outputs cs X` is equivalent to its
+            container extension `Ext cs X` — a shape together with a
+            function on its recursive positions; `convert` and
+            `unconvert` are the two directions.
         -}
-        convert : (cs : DestrArity {ℓ}) {X : Type ℓ} → Outputs cs X →
-                  Σ (Outputs cs (⊤ {ℓ})) (λ s → recPos cs s → X)
+        Ext : (cs : DestrArity {ℓ}) → Type ℓ → Type ℓ
+        Ext cs X = Σ (Outputs cs (⊤ {ℓ})) (λ s → recPos cs s → X)
+
+        convert : (cs : DestrArity {ℓ}) {X : Type ℓ} → Outputs cs X → Ext cs X
         convert Done         _        = (tt , ⊥-elim)
         convert (Nonrec A k) (a , o)  =
             ((a , fst (convert (k a) o)) , snd (convert (k a) o))
         convert (Rec D cs)   (r , o)  =
             (((λ _ → tt) , fst (convert cs o)) , sumElim r (snd (convert cs o)))
 
-        unconvert : (cs : DestrArity {ℓ}) {X : Type ℓ} →
-                    Σ (Outputs cs (⊤ {ℓ})) (λ s → recPos cs s → X) →
-                    Outputs cs X
+        unconvert : (cs : DestrArity {ℓ}) {X : Type ℓ} → Ext cs X → Outputs cs X
         unconvert Done         _              = tt
         unconvert (Nonrec A k) ((a , s) , p)  = (a , unconvert (k a) (s , p))
         unconvert (Rec D cs)   ((_ , s) , p)  =
@@ -103,7 +104,7 @@ module coinductive-repair.mtype-config {ℓ : Level} where
         -- `convert ∘ unconvert = id`, up to sum-η on the positions
         -- (the shape side matches by `⊤`- and function-η).
         convert-unconvert : {X : Type ℓ} (cs : DestrArity {ℓ})
-                            (sp : Σ (Outputs cs (⊤ {ℓ})) (λ s → recPos cs s → X)) →
+                            (sp : Ext cs X) →
                             convert cs (unconvert cs sp) ≡ sp
         convert-unconvert Done         (_ , p)       i = (tt , eA i)
           where
@@ -158,7 +159,7 @@ module coinductive-repair.mtype-config {ℓ : Level} where
         -- Naturality of `unconvert` in the carrier (mirror of the
         -- inductive `unconvert-mapArgs`).
         unconvert-mapOutputs : (cs : DestrArity {ℓ}) {X Y : Type ℓ} (h : X → Y)
-                               (sp : Σ (Outputs cs (⊤ {ℓ})) (λ s → recPos cs s → X)) →
+                               (sp : Ext cs X) →
                                unconvert cs (fst sp , (λ z → h (snd sp z)))
                                  ≡ mapOutputs cs h (unconvert cs sp)
         unconvert-mapOutputs Done         h _             = refl
@@ -218,11 +219,8 @@ module coinductive-repair.mtype-config {ℓ : Level} where
                 convert/unconvert round-trip; the per-label paths
                 assemble into one Σ-path by interval abstraction.
             -}
-            mtypeCorec-β : {E : Type ℓ} (destrE : DestrAlgebra mtypeSignature E)
-                           (op : ⊤ {ℓ}) (e : E) →
-                           mtypeDestr op (mtypeCorec destrE e)
-                             ≡ mapOutputs (MTypeArity A B op) (mtypeCorec destrE)
-                                          (destrE op e)
+            mtypeCorec-β : {E : Type ℓ} (destrE : DestrAlgebra mtypeSignature E) →
+                           isDestrHom mtypeSignature destrE mtypeDestr (mtypeCorec destrE)
             mtypeCorec-β {E} destrE _ e i =
                 ((λ op → fst (q op i)) ,
                  (λ bz → snd (q (fst bz) i) (snd bz)) ,
@@ -251,17 +249,14 @@ module coinductive-repair.mtype-config {ℓ : Level} where
             -}
             mtypeCorec-η : {E : Type ℓ} (destrE : DestrAlgebra mtypeSignature E)
                            (h : E → X) →
-                           ((op : ⊤ {ℓ}) (e : E) →
-                            mtypeDestr op (h e)
-                              ≡ mapOutputs (MTypeArity A B op) h (destrE op e)) →
+                           isDestrHom mtypeSignature destrE mtypeDestr h →
                            (e : E) → h e ≡ mtypeCorec destrE e
             mtypeCorec-η {E} destrE h h-hom = corec-η dE' h orig-hom
               where
                 dE' : DestrAlgebra sig E
                 dE' = origDestrAlg destrE
 
-                orig-hom : (op : Op) (e : E) →
-                           destr op (h e) ≡ mapOutputs (arity op) h (dE' op e)
+                orig-hom : isDestrHom sig dE' destr h
                 orig-hom op e =
                       sym (unconvert-convert (arity op) (destr op (h e)))
                     ∙ cong (unconvert (arity op)) r-path

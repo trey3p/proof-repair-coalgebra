@@ -9,45 +9,58 @@
    configuration (`streamCoConfig`).
 -}
 
-module coinductive-repair.examples.stream where
-
 open import Agda.Primitive
   using (Level; _⊔_; lsuc; lzero)
   renaming (Set to Type)
-open import Agda.Primitive.Cubical
-  using (I; i0; i1)
-  renaming (primIMin to _∧_; primIMax to _∨_; primINeg to ~_;
-            primTransp to transp)
-open import coinductive-repair.mtype  hiding (_×_)
-open import coinductive-repair.coalg  hiding (_×_)
+
+module coinductive-repair.examples.stream {ℓ : Level} where
+
+open import coinductive-repair.coalg hiding (_×_)
 open import coinductive-repair.config
   using (CoSignature; CoConfig; HCoConfig; CoindCoalg; DestrAlgebra;
-         coConfigToEquiv; mapOutputs; deriveCoind)
+         isDestrHom; coConfigToEquiv; mapOutputs; mapOutputs-id;
+         mapOutputs-∘; deriveCoind)
   renaming (isBisim to sigIsBisim)
 open import coinductive-repair.coconfig-coalg-equiv
   using (MTypeSignature; MTypeArity; coalgBridgeBwd; bridgeˢBwd)
 
 private variable
-  ℓ : Level
+  E S : Type ℓ
 
 {- Local unit and pairs: ⊤ is the position type, `_×_` the bundled
-   observation for Stream', both at level ℓ. -}
+   observation for Stream'. -}
 
-record ⊤ {ℓ : Level} : Type ℓ where
+record ⊤ : Type ℓ where
   constructor tt
 
-record _×_ {ℓ : Level} (A B : Type ℓ) : Type ℓ where
+record _×_ (A B : Type ℓ) : Type ℓ where
   constructor _,_
   field
     π₁ : A
     π₂ : B
 open _×_ public
 
-data _⊎_ {ℓ : Level} (A B : Type ℓ) : Type ℓ where
+data _⊎_ (A B : Type ℓ) : Type ℓ where
   inl : A → A ⊎ B
   inr : B → A ⊎ B
 
-{- Stream / Stream' and their polynomial coalgebra structures. -}
+{- The two stream types. -}
+
+record Stream (X : Type ℓ) : Type ℓ where
+  coinductive
+  field
+    hd : X
+    tl : Stream X
+open Stream public
+
+record Stream' (X : Type ℓ) : Type ℓ where
+  coinductive
+  field
+    obs : X × Stream' X
+open Stream' public
+
+{- Operations on Stream / Stream' and their polynomial coalgebra
+   structures, over a fixed element type `X`. -}
 
 module _ {X : Type ℓ} where
 
@@ -55,19 +68,6 @@ module _ {X : Type ℓ} where
   -- position, corresponding to the tail observation.
   Obs : X → Type ℓ
   Obs _ = ⊤
-
-  record Stream (X : Type ℓ) : Type ℓ where
-    coinductive
-    field
-      hd : X
-      tl : Stream X
-  open Stream public
-
-  record Stream' (X : Type ℓ) : Type ℓ where
-    coinductive
-    field
-      obs : X × Stream' X
-  open Stream' public
 
   cons : X → Stream X → Stream X
   hd (cons x s) = x
@@ -116,20 +116,16 @@ module _ {X : Type ℓ} where
     Example 4.13 (Coalgebraic Repair with Stream and Stream')
     `cons` written with the corecursor (the universal property).
      The seed coalgebra `consSeed` is stated once, against an
-     abstract coalgebra `C`: the seed `inl (x , e)` emits `x` and
-     steps to `inr e`, which then replays `e` through the
-     structure map `CoalgOut C`. The carrier appears only through
-     that structure map, so the defining data is shared verbatim
-     by both sides; repair is the swap
-     `Stream-corec ↦ Stream'-corec`, `StreamCoalg ↦ Stream'Coalg`
-     — exactly the two pieces the configuration pairs up. -}
-  consSeed : (C : P-Coalg X Obs) → P-Coalg X Obs
-  consSeed C = ((X × E) ⊎ E , γ)
+     abstract coalgebra `(E , out)`: the seed `inl (x , e)` emits `x`
+     and steps to `inr e`, which then replays `e` through the
+     structure map `out`.
+   -}
+  consSeed : P-Coalg X Obs → P-Coalg X Obs
+  consSeed (E , out) = ((X × E) ⊎ E , γ)
     where
-      E = CoalgCarrier C
       γ : (X × E) ⊎ E → P X Obs ((X × E) ⊎ E)
       γ (inl (y , t)) = (y , λ _ → inr t)
-      γ (inr t)       = (fst (CoalgOut C t) , λ _ → inr (snd (CoalgOut C t) tt))
+      γ (inr t)       = (fst (out t) , λ _ → inr (snd (out t) tt))
 
   cons-M : X → Stream X → Stream X
   cons-M x s = Stream-corec (consSeed StreamCoalg) (inl (x , s))
@@ -143,7 +139,7 @@ module _ {X : Type ℓ} where
      tails related) is discharged into path equality by copattern
      matching. -}
 
-  record StreamBis (R : Stream X → Stream X → Type ℓ)
+  record StreamBis (R : Rel (Stream X))
                    (s t : Stream X) : Type ℓ where
     field
       bhd : hd s ≡ hd t
@@ -151,21 +147,21 @@ module _ {X : Type ℓ} where
   open StreamBis public
 
   -- Example 4.11 (Bisimulation on Streams): `Stream-coind`.
-  Stream-coind : (R : Stream X → Stream X → Type ℓ)
+  Stream-coind : (R : Rel (Stream X))
                → (∀ {s t} → R s t → StreamBis R s t)
                → ∀ {s t} → R s t → s ≡ t
   hd (Stream-coind R isBis r i) = bhd (isBis r) i
   tl (Stream-coind R isBis r i) =
     Stream-coind R isBis (btl (isBis r)) i
 
-  record Stream'Bis (R : Stream' X → Stream' X → Type ℓ)
+  record Stream'Bis (R : Rel (Stream' X))
                     (s t : Stream' X) : Type ℓ where
     field
       bo₁ : π₁ (obs s) ≡ π₁ (obs t)
       bo₂ : R (π₂ (obs s)) (π₂ (obs t))
   open Stream'Bis public
 
-  Stream'-coind : (R : Stream' X → Stream' X → Type ℓ)
+  Stream'-coind : (R : Rel (Stream' X))
                 → (∀ {s t} → R s t → Stream'Bis R s t)
                 → ∀ {s t} → R s t → s ≡ t
   obs (Stream'-coind R isBis r i) =
@@ -173,32 +169,21 @@ module _ {X : Type ℓ} where
 
   {- 
     Example 4.13 (Coalgebraic Repair with Stream and Stream')
-    `streamComp` written with the coinduction principle (the
-     universal property for proofs): the bisimulation `etaR`
-     relating streams with equal head and tail, with one-step
-     closure `etaStep`, discharged at the reflexivity seed. Repair
-     is the swap `Stream-coind ↦ Stream'-coind`, `hd`/`tl` for
-     `obs`, the seed `(refl , refl)` untouched. -}
-  etaR : Stream X → Stream X → Type ℓ
+    `streamComp` written with the coinduction principle. -}
+  etaR : Rel (Stream X)
   etaR a b = (hd a ≡ hd b) × (tl a ≡ tl b)
 
   etaStep : ∀ {a b} → etaR a b → StreamBis etaR a b
   etaStep r = record { bhd = π₁ r
                      ; btl = ((λ i → hd (π₂ r i)) , (λ i → tl (π₂ r i))) }
 
-  streamComp-M : (s : Stream X) → cons (hd s) (tl s) ≡ s
-  streamComp-M s = Stream-coind etaR etaStep (refl , refl)
-
-  etaR' : Stream' X → Stream' X → Type ℓ
+  etaR' : Rel (Stream' X)
   etaR' a b = (π₁ (obs a) ≡ π₁ (obs b)) × (π₂ (obs a) ≡ π₂ (obs b))
 
   etaStep' : ∀ {a b} → etaR' a b → Stream'Bis etaR' a b
   etaStep' r = record { bo₁ = π₁ r
                       ; bo₂ = ((λ i → π₁ (obs (π₂ r i)))
                              , (λ i → π₂ (obs (π₂ r i)))) }
-
-  streamComp'-M : (s : Stream' X) → cons' (π₁ (obs s)) (π₂ (obs s)) ≡ s
-  streamComp'-M s = Stream'-coind etaR' etaStep' (refl , refl)
 
 {- Finality of Stream -}
   -- Example 4.5 (Stream Homomorphism)
@@ -293,6 +278,35 @@ module _ {X : Type ℓ} where
   Stream'-isFinal C =
       (Stream'-corec C , Stream'-corec-isHom C)
     , λ h' h'-hom → sym (Stream'Uniq.funEq C h' h'-hom)
+
+  {-
+    Example 4.13 (Coalgebraic Repair with Stream and Stream'), continued.
+    `streamComp` for the corecursive `cons-M`/`cons'-M`. The tail of
+    `cons-M x s` is the seed's `inr s` state, which replays `s`; it
+    is `s` itself only up to a path. repair is the swap `Stream ↦ Stream'`
+    throughout.
+  -}
+  replay-M : (s : Stream X) → Stream-corec (consSeed StreamCoalg) (inr s) ≡ s
+  replay-M s =
+      StreamUniq.pwEq StreamCoalg r refl s
+    ∙ sym (StreamUniq.pwEq StreamCoalg (λ s' → s') refl s)
+    where
+      r : Stream X → Stream X
+      r s' = Stream-corec (consSeed StreamCoalg) (inr s')
+
+  streamComp-M : (s : Stream X) → cons-M (hd s) (tl s) ≡ s
+  streamComp-M s = Stream-coind etaR etaStep (refl , replay-M (tl s))
+
+  replay'-M : (s : Stream' X) → Stream'-corec (consSeed Stream'Coalg) (inr s) ≡ s
+  replay'-M s =
+      Stream'Uniq.pwEq Stream'Coalg r refl s
+    ∙ sym (Stream'Uniq.pwEq Stream'Coalg (λ s' → s') refl s)
+    where
+      r : Stream' X → Stream' X
+      r s' = Stream'-corec (consSeed Stream'Coalg) (inr s')
+
+  streamComp'-M : (s : Stream' X) → cons'-M (π₁ (obs s)) (π₂ (obs s)) ≡ s
+  streamComp'-M s = Stream'-coind etaR' etaStep' (refl , replay'-M (π₂ (obs s)))
 
   {- Coalgebraic repair between Stream and Stream': the coinductive
      dual of the `nat-bin-eqv` example. Finality for the one
@@ -398,16 +412,15 @@ module _ {X : Type ℓ} where
      A program written against a single configuration component:
      abstract in the `CoindCoalg`, it names neither `Stream` nor
      `Stream'`. -}
-  unfold : {E : Type ℓ} → CoindCoalg StreamSig E
-         → {S : Type ℓ} → DestrAlgebra StreamSig S → S → E
+  unfold : CoindCoalg StreamSig E → DestrAlgebra StreamSig S → S → E
   unfold ind = CoindCoalg.corec ind
 
   {- Instantiating on the `Stream` side; the repair is the same
      program with the component swapped `coindCoalgC ↦ coindCoalgD`. -}
-  unfoldStream  : {S : Type ℓ} → DestrAlgebra StreamSig S → S → Stream  X
+  unfoldStream  : DestrAlgebra StreamSig S → S → Stream  X
   unfoldStream  = unfold streamCoindCoalg
 
-  unfoldStream' : {S : Type ℓ} → DestrAlgebra StreamSig S → S → Stream' X
+  unfoldStream' : DestrAlgebra StreamSig S → S → Stream' X
   unfoldStream' = unfold stream'CoindCoalg      -- repair: swap the component
 
   -- Exchanging the two components gives the reverse repair.
@@ -434,13 +447,37 @@ module _ {X : Type ℓ} where
      component's own destructor. Instantiating at the C-component
      gives `cons` on `Stream`; the repair is the same program
      instantiated at the swapped component (`corec_ok` in action). -}
-  consVia : {E : Type ℓ} (ind : CoindCoalg StreamSig E) → X → E → E
-  consVia {E} ind x e = unfold ind δ (inl (x , e))
+  consDestr : (ind : CoindCoalg StreamSig E) →
+              DestrAlgebra StreamSig ((X × E) ⊎ E)
+  consDestr ind op (inl (y , t)) = y , (λ _ → inr t) , _
+  consDestr ind op (inr t)       = mapOutputs (MTypeArity X Obs op) inr
+                                              (CoindCoalg.destr ind op t)
+
+  consVia : (ind : CoindCoalg StreamSig E) → X → E → E
+  consVia ind x e = unfold ind (consDestr ind) (inl (x , e))
+
+  {- Example 4.20 (`replayVia`, `replay-id`)
+     The `inr` state of the seed replays its argument through the
+     component's destructor. Written against an abstract component,
+     replaying is a homomorphism by `corec-β`, so `corec-η`
+     identifies it with the identity: the configuration's own
+     uniqueness rule, no reference to `Stream` or `Stream'`. -}
+  replayVia : (ind : CoindCoalg StreamSig E) → E → E
+  replayVia ind e = unfold ind (consDestr ind) (inr e)
+
+  replay-id : (ind : CoindCoalg StreamSig E) (e : E) →
+              replayVia ind e ≡ e
+  replay-id {E} ind e =
+      CI.corec-η (CI.destr) (replayVia ind) replay-hom e
+    ∙ sym (CI.corec-η (CI.destr) (λ x → x) id-hom e)
     where
-      δ : DestrAlgebra StreamSig ((X × E) ⊎ E)
-      δ op (inl (y , t)) = y , (λ _ → inr t) , _
-      δ op (inr t)       = mapOutputs (MTypeArity X Obs op) inr
-                                      (CoindCoalg.destr ind op t)
+      module CI = CoindCoalg ind
+      replay-hom : isDestrHom StreamSig CI.destr CI.destr (replayVia ind)
+      replay-hom op c =
+          CI.corec-β (consDestr ind) op (inr c)
+        ∙ mapOutputs-∘ (MTypeArity X Obs op) inr (CI.corec (consDestr ind)) (CI.destr op c)
+      id-hom : isDestrHom StreamSig CI.destr CI.destr (λ x → x)
+      id-hom op c = sym (mapOutputs-id (MTypeArity X Obs op) (CI.destr op c))
 
   consCfg  : X → Stream  X → Stream  X
   consCfg  = consVia streamCoindCoalg
@@ -448,8 +485,11 @@ module _ {X : Type ℓ} where
   consCfg' = consVia stream'CoindCoalg   -- repair: swap the component
 
   {- Example 4.20 (`streamCompCfg`, `streamCompCfg'`)
-     `streamComp` proved with the configuration's derived
-     coinduction principle: the same relations `etaR`/`etaR'`,
+     `streamComp` for the repaired programs `consCfg`/`consCfg'`,
+     proved with the configuration's derived coinduction principle
+     and seeded with `replay-id` at the same component: the proof
+     is repaired by the same swap as the program. The same
+     relations `etaR`/`etaR'`,
      with the one-step closure re-expressed in the configuration's
      syntactic bisimulation format (`isBisim`). The `subst` in
      `OutputsRel`'s head clause is over a definitionally constant
@@ -462,10 +502,11 @@ module _ {X : Type ℓ} where
       q = transportRefl (tl a) ∙ π₂ r
 
   -- Example 4.20: `streamComp` via the configuration's `deriveCoind`.
-  streamCompCfg : (s : Stream X) → cons (hd s) (tl s) ≡ s
+  streamCompCfg : (s : Stream X) → consCfg (hd s) (tl s) ≡ s
   streamCompCfg s =
     deriveCoind streamCoindCoalg etaR
-      (λ {x} {y} r → etaRIsBisim {x} {y} r) (refl , refl)
+      (λ {x} {y} r → etaRIsBisim {x} {y} r)
+      (refl , replay-id streamCoindCoalg (tl s))
 
   etaRIsBisim' : sigIsBisim StreamSig (CoindCoalg.destr stream'CoindCoalg) etaR'
   etaRIsBisim' {a} {b} r op =
@@ -474,10 +515,11 @@ module _ {X : Type ℓ} where
       q : transport refl (π₂ (obs a)) ≡ π₂ (obs b)
       q = transportRefl (π₂ (obs a)) ∙ π₂ r
 
-  streamCompCfg' : (s : Stream' X) → cons' (π₁ (obs s)) (π₂ (obs s)) ≡ s
+  streamCompCfg' : (s : Stream' X) → consCfg' (π₁ (obs s)) (π₂ (obs s)) ≡ s
   streamCompCfg' s =
     deriveCoind stream'CoindCoalg etaR'
-      (λ {x} {y} r → etaRIsBisim' {x} {y} r) (refl , refl)
+      (λ {x} {y} r → etaRIsBisim' {x} {y} r)
+      (refl , replay-id stream'CoindCoalg (π₂ (obs s)))
 
   {- Example 4.20 (`consCfg'-head`, `consCfg'-next`)
      The repaired terms genuinely compute: observing them reduces

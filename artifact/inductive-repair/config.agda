@@ -328,7 +328,7 @@ module inductive-repair.config {ℓ : Level} where
           ceε = ceε-body
 
     {-
-        Proposition 2.3 (Configurations and Inductive Equivalences are Equivalent)
+        Proposition 2.4 (Configurations and Inductive Equivalences are Equivalent)
         The correspondence theorem: configurations are equivalent
         to pairs of an h-initial source algebra and a carrier
         equivalence.

@@ -2,9 +2,6 @@
 
 open import Agda.Primitive using (Level; _⊔_; lsuc; lzero)
   renaming (Set to Type)
-open import Agda.Primitive.Cubical using (I; i0; i1)
-  renaming (primIMin to _∧_; primIMax to _∨_;
-            primINeg to ~_; primTransp to transp)
 open import coinductive-repair.mtype hiding (corec)
 open import coinductive-repair.config
 
@@ -66,7 +63,7 @@ module coinductive-repair.coherence {ℓ : Level} where
     OutputsRel-map :
         (cs : DestrArity {ℓ})
         {Ty1 Ty2 : Type ℓ}
-        {R1 : Ty1 → Ty1 → Type ℓ} {R2 : Ty2 → Ty2 → Type ℓ}
+        {R1 : Rel Ty1} {R2 : Rel Ty2}
         (f : Ty1 → Ty2)
         (lift : ∀ {a b : Ty1} → R1 a b → R2 (f a) (f b))
         {o1 o2 : Outputs cs Ty1} →
@@ -105,10 +102,7 @@ module coinductive-repair.coherence {ℓ : Level} where
           `destr_ok`: the per-destructor coalgebra-hom square for
           `fwd carrier-eqv` — exactly `corecD-β` on `destrC`.
       -}
-      destr-ok : (op : Op sig) (c : C) →
-                 destrD op (fwd carrier-eqv c)
-                   ≡ mapOutputs (arity sig op)
-                                (fwd carrier-eqv) (destrC op c)
+      destr-ok : isDestrHom sig destrC destrD (fwd carrier-eqv)
       destr-ok = corecD-β destrC
 
       {-
@@ -118,18 +112,12 @@ module coinductive-repair.coherence {ℓ : Level} where
       -}
       beta-ok-C :
           {C' : Type ℓ} (destrC' : DestrAlgebra sig C') →
-          (op : Op sig) (c' : C') →
-          destrC op (corecC destrC' c')
-            ≡ mapOutputs (arity sig op)
-                         (corecC destrC') (destrC' op c')
+          isDestrHom sig destrC' destrC (corecC destrC')
       beta-ok-C = corecC-β
 
       beta-ok-D :
           {D' : Type ℓ} (destrD' : DestrAlgebra sig D') →
-          (op : Op sig) (d' : D') →
-          destrD op (corecD destrD' d')
-            ≡ mapOutputs (arity sig op)
-                         (corecD destrD') (destrD' op d')
+          isDestrHom sig destrD' destrD (corecD destrD')
       beta-ok-D = corecD-β
 
       {-
@@ -138,12 +126,8 @@ module coinductive-repair.coherence {ℓ : Level} where
           `beta-ok-C`, and `mapOutputs-∘`.
       -}
       compose-is-hom-D :
-          {C' : Type ℓ} (destrC' : DestrAlgebra sig C')
-          (op : Op sig) (c' : C') →
-          destrD op (fwd carrier-eqv (corecC destrC' c'))
-            ≡ mapOutputs (arity sig op)
-                         (λ x → fwd carrier-eqv (corecC destrC' x))
-                         (destrC' op c')
+          {C' : Type ℓ} (destrC' : DestrAlgebra sig C') →
+          isDestrHom sig destrC' destrD (λ x → fwd carrier-eqv (corecC destrC' x))
       compose-is-hom-D destrC' op c' =
           destr-ok op (corecC destrC' c')
         ∙ cong (mapOutputs (arity sig op) (fwd carrier-eqv))
@@ -172,7 +156,7 @@ module coinductive-repair.coherence {ℓ : Level} where
           via `fwd carrier-eqv`: two D-elements are related iff
           they have C-preimages whose R-witness fits between them.
       -}
-      LiftRel : (R : C → C → Type ℓ) → D → D → Type ℓ
+      LiftRel : Rel C → Rel D
       LiftRel R d1 d2 =
           Σ C (λ c1 → Σ C (λ c2 →
               Σ (R c1 c2) (λ _ →
@@ -186,7 +170,7 @@ module coinductive-repair.coherence {ℓ : Level} where
           squares to land on the D-side destructor outputs.
       -}
       bisim-transport :
-          (R : C → C → Type ℓ) → isBisim sig destrC R →
+          (R : Rel C) → isBisim sig destrC R →
           isBisim sig destrD (LiftRel R)
       bisim-transport R isBis {d1} {d2} (c1 , c2 , r , p1 , p2) op =
           subst (λ outs → OutputsRel (arity sig op) (LiftRel R)
@@ -267,7 +251,7 @@ module coinductive-repair.coherence {ℓ : Level} where
           closure `R₂-closed`, and apply `deriveCoind2D`.
       -}
       module CoindOK
-               (R : C → C → Type ℓ) (isBis : isBisim sig destrC R) where
+               (R : Rel C) (isBis : isBisim sig destrC R) where
 
         cP : ∀ {x y : C} → R x y →
              fwd carrier-eqv x ≡ fwd carrier-eqv y
@@ -279,7 +263,7 @@ module coinductive-repair.coherence {ℓ : Level} where
           deriveCoind coindCoalgD (LiftRel R) (bisim-transport R isBis)
                       (x , y , r , refl , refl)
 
-        R₂ : {d d' : D} → d ≡ d' → d ≡ d' → Type ℓ
+        R₂ : Rel2D D
         R₂ {d} {d'} P Q =
           Σ C (λ x → Σ C (λ y → Σ (R x y) (λ r →
             Σ (fwd carrier-eqv x ≡ d) (λ ed →
@@ -382,7 +366,7 @@ module coinductive-repair.coherence {ℓ : Level} where
                 (w : OutputsRel cs R co1 co2) →
                 realizeD cs cP w
                   ≡ cong (mapOutputs cs (fwd carrier-eqv))
-                         (realize cs coindCoalgC R isBis w)
+                         (realize coindCoalgC R isBis cs w)
         C-nat Done w = refl
         C-nat (Rec D' cs) {r1 , oo1} {r2 , oo2} (rrel , rest) j i =
             (λ d → cP (rrel d) i) , C-nat cs rest j i
@@ -392,7 +376,7 @@ module coinductive-repair.coherence {ℓ : Level} where
                                       (subst (λ a → Outputs (k a) C) hp' oo1) oo2') →
                  realizeD (Nonrec A k) cP (hp' , rest')
                    ≡ cong (mapOutputs (Nonrec A k) (fwd carrier-eqv))
-                          (realize (Nonrec A k) coindCoalgC R isBis (hp' , rest')))
+                          (realize coindCoalgC R isBis (Nonrec A k) (hp' , rest')))
               baseC hp oo2 rest
           where
             baseC : (oo2' : Outputs (k a1) C)
@@ -400,7 +384,7 @@ module coinductive-repair.coherence {ℓ : Level} where
                                (subst (λ a → Outputs (k a) C) refl oo1) oo2') →
                   realizeD (Nonrec A k) cP (refl , rest')
                     ≡ cong (mapOutputs (Nonrec A k) (fwd carrier-eqv))
-                           (realize (Nonrec A k) coindCoalgC R isBis (refl , rest'))
+                           (realize coindCoalgC R isBis (Nonrec A k) (refl , rest'))
             baseC oo2' rest' = cong (cong (a1 ,_)) tailEq
               where
                 Mf : Outputs (k a1) C → Outputs (k a1) D
@@ -410,7 +394,7 @@ module coinductive-repair.coherence {ℓ : Level} where
                 tr1 = transportRefl (mapOutputs (k a1) (fwd carrier-eqv) oo1)
                 cmtR = cong Mf (transportRefl oo1)
                 rD = realizeD (k a1) cP rest'
-                rC = realize (k a1) coindCoalgC R isBis rest'
+                rC = realize coindCoalgC R isBis (k a1) rest'
 
                 tailEq :
                     toPathP {A = λ j → Outputs (k (refl j)) D}
@@ -446,7 +430,7 @@ module coinductive-repair.coherence {ℓ : Level} where
         D-nat : (cs : DestrArity) {co1 co2 : Outputs cs C}
                 (w : OutputsRel cs R co1 co2) →
                 realizeD cs dP w
-                  ≡ realize cs coindCoalgD (LiftRel R) (bisim-transport R isBis)
+                  ≡ realize coindCoalgD (LiftRel R) (bisim-transport R isBis) cs
                             (OutputsRel-map cs (fwd carrier-eqv) lw w)
         D-nat Done w = refl
         D-nat (Rec D' cs) {r1 , oo1} {r2 , oo2} (rrel , rest) j i =
@@ -456,7 +440,7 @@ module coinductive-repair.coherence {ℓ : Level} where
                            (rest' : OutputsRel (k a2') R
                                       (subst (λ a → Outputs (k a) C) hp' oo1) oo2') →
                  realizeD (Nonrec A k) dP (hp' , rest')
-                   ≡ realize (Nonrec A k) coindCoalgD (LiftRel R) (bisim-transport R isBis)
+                   ≡ realize coindCoalgD (LiftRel R) (bisim-transport R isBis) (Nonrec A k)
                              (OutputsRel-map (Nonrec A k) (fwd carrier-eqv) lw (hp' , rest')))
               baseD hp oo2 rest
           where
@@ -464,7 +448,7 @@ module coinductive-repair.coherence {ℓ : Level} where
                     (rest' : OutputsRel (k a1) R
                                (subst (λ a → Outputs (k a) C) refl oo1) oo2') →
                   realizeD (Nonrec A k) dP (refl , rest')
-                    ≡ realize (Nonrec A k) coindCoalgD (LiftRel R) (bisim-transport R isBis)
+                    ≡ realize coindCoalgD (LiftRel R) (bisim-transport R isBis) (Nonrec A k)
                               (OutputsRel-map (Nonrec A k) (fwd carrier-eqv) lw (refl , rest'))
             baseD oo2' rest' =
                 cong (cong (a1 ,_))
@@ -475,13 +459,13 @@ module coinductive-repair.coherence {ℓ : Level} where
                 orm = OutputsRel-map (k a1) (fwd carrier-eqv) lw rest'
                 argEqD :
                     subst (λ z → z ≡ Mf2) (sym e₀) (realizeD (k a1) dP rest')
-                      ≡ realize (k a1) coindCoalgD (LiftRel R) (bisim-transport R isBis)
+                      ≡ realize coindCoalgD (LiftRel R) (bisim-transport R isBis) (k a1)
                                 (subst (λ Z → OutputsRel (k a1) (LiftRel R) Z Mf2)
                                        (sym e₀) orm)
                 argEqD =
                     cong (subst (λ z → z ≡ Mf2) (sym e₀)) (D-nat (k a1) rest')
-                  ∙ realize-subst-nat (k a1) coindCoalgD (LiftRel R)
-                                      (bisim-transport R isBis) (sym e₀) orm
+                  ∙ realize-subst-nat coindCoalgD (LiftRel R)
+                                      (bisim-transport R isBis) (k a1) (sym e₀) orm
 
         {-
             The closure `R₂-closed`, reduced to its endpoint-clean
@@ -540,17 +524,17 @@ module coinductive-repair.coherence {ℓ : Level} where
             cdEq : cong (destrD op) (dP r) ≡ dox ∙ (rD ∙ sym doy)
             cdEq =
                 HDD.coind-realize op (lw r)
-              ∙ sym (realize-subst-nat (arity sig op) coindCoalgD (LiftRel R)
-                                       (bisim-transport R isBis) pd1 W'D)
-              ∙ subst-slide pd1 (realize (arity sig op) coindCoalgD (LiftRel R)
-                                         (bisim-transport R isBis) W'D)
+              ∙ sym (realize-subst-nat coindCoalgD (LiftRel R)
+                                       (bisim-transport R isBis) (arity sig op) pd1 W'D)
+              ∙ subst-slide pd1 (realize coindCoalgD (LiftRel R)
+                                         (bisim-transport R isBis) (arity sig op) W'D)
               ∙ cong (sym pd1 ∙_)
-                     (sym (realize-subst-nat-right (arity sig op) coindCoalgD
-                             (LiftRel R) (bisim-transport R isBis) pd2 lifted'))
+                     (sym (realize-subst-nat-right coindCoalgD
+                             (LiftRel R) (bisim-transport R isBis) (arity sig op) pd2 lifted'))
               ∙ cong (sym pd1 ∙_)
                      (subst-slide-right pd2
-                        (realize (arity sig op) coindCoalgD (LiftRel R)
-                                 (bisim-transport R isBis) lifted'))
+                        (realize coindCoalgD (LiftRel R)
+                                 (bisim-transport R isBis) (arity sig op) lifted'))
               ∙ cong (λ z → sym pd1 ∙ (z ∙ pd2))
                      (sym (D-nat (arity sig op) (isBis r op)))
               ∙ cong (_∙ (rD ∙ pd2)) (cong sym (∙-idr (sym dox)))
@@ -591,7 +575,7 @@ module coinductive-repair.coherence {ℓ : Level} where
           `R₂-closed` (the `pos-2D-R-of` analog).
       -}
       coind-ok-strict :
-          (R : C → C → Type ℓ) (isBis : isBisim sig destrC R) →
+          (R : Rel C) (isBis : isBisim sig destrC R) →
           ∀ {x y : C} (r : R x y) →
           cong (fwd carrier-eqv)
                (deriveCoind coindCoalgC R isBis r)
@@ -610,7 +594,7 @@ module coinductive-repair.coherence {ℓ : Level} where
       -}
       coind-ok-strict-isSet :
           isSet D →
-          (R : C → C → Type ℓ) (isBis : isBisim sig destrC R) →
+          (R : Rel C) (isBis : isBisim sig destrC R) →
           ∀ {x y : C} (r : R x y) →
           cong (fwd carrier-eqv)
                (deriveCoind coindCoalgC R isBis r)

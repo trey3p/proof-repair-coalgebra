@@ -8,9 +8,6 @@
 -} 
 open import Agda.Primitive using (Level; _⊔_; lsuc; lzero)
   renaming (Set to Type)
-open import Agda.Primitive.Cubical using (I; i0; i1; primHComp)
-  renaming (primIMin to _∧_; primIMax to _∨_;
-            primINeg to ~_; primTransp to transp)
 open import coinductive-repair.coalg hiding (corec)
 open import coinductive-repair.config
 -- Theorem 4.24: `mtypeCoConfig↔` (final tier) and `hcoConfigEqvˢ`
@@ -46,6 +43,13 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
     -- Definition 4.22 (M-type Configuration)
     MTypeCoConfig : (A : Type ℓ) (B : A → Type ℓ) (C D : Type ℓ) → Type (lsuc ℓ)
     MTypeCoConfig A B C D = CoConfig (MTypeSignature A B) C D
+
+    -- The homotopy-final counterparts.
+    MTypeHCoindCoalg : (A : Type ℓ) (B : A → Type ℓ) (C : Type ℓ) → Type (lsuc ℓ)
+    MTypeHCoindCoalg A B C = HCoindCoalg (MTypeSignature A B) C
+
+    MTypeHCoConfig : (A : Type ℓ) (B : A → Type ℓ) (C D : Type ℓ) → Type (lsuc ℓ)
+    MTypeHCoConfig A B C D = HCoConfig (MTypeSignature A B) C D
 
     module _ {A : Type ℓ} {B : A → Type ℓ} where
 
@@ -113,12 +117,6 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
 
            MTypeCoindCoalg A B X  ≃  FinalCoalgOn A B X
 
-       (dual of `inductive-repair.bridge`'s `WTypeIndAlg ≃ InitAlgOn`),
-       where `FinalCoalgOn A B X = Σ xc (isFinal (X , xc))`.  Because
-       the M-type signature is just a `⊤`-wrapper around `P A B`, the
-       `destr`/`corec` legs round-trip by record η, and the
-       `corec-β`/`corec-η` proof legs collapse the same way — so no
-       Sojakova `bridgeη-beta` 2-cell is needed at this tier.
     -}
 
     FinalCoalgOn : (A : Type ℓ) (B : A → Type ℓ) (X : Type ℓ) → Type (lsuc ℓ)
@@ -175,20 +173,52 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
                   (funExt (λ c' → sym (cong out→P (h-hom tt c')))) i c)
         }
 
-      {- NOTE on round-trips.  `coalgBridgeFwd`/`coalgBridgeBwd` are NOT
-         mutually inverse at the plain final tier: `isFinal` stores the
-         coalg-hom *witness* of its center (`center-hom`), which
-         finality does not pin (it pins only the *function*).  So the
-         `FinalCoalgOn → CoindCoalg → FinalCoalgOn` round-trip would have
-         to identify two `isCoalgHom` witnesses for the same function —
-         a 2-cell that does not exist unless `P A B X` is a set.
+      {- Round-trips.  `coalgBridgeFwd`/`coalgBridgeBwd` are mutually
+         inverse
 
-         This is the same obstruction the codebase already documents for
-         `M-Coind-2D-↔-isHFinal` (see `mtype.agda`), and the same
-         resolution: the final-tier result below is a biimplication
-         `_↔_`, which needs only `coalgBridgeFwd`/`coalgBridgeBwd` as
-         maps.  The strong tier (§6) upgrades to a genuine `_≃_` because
-         `isHFinal` *is* a proposition. -}
+         The proof is due to an anonymous artifact reviewer (POPL 2027
+         artifact evaluation).  The obstruction to a `_≃_` in Theorem
+         4.24 (1) lies elsewhere: see the Theorem 4.24 (1) comment
+         below. -}
+
+      coalgBridge-fwdbwd : (F : FinalCoalgOn A B X)
+                         → coalgBridgeFwd (coalgBridgeBwd F) ≡ F
+      coalgBridge-fwdbwd (xc , wf) i =
+        xc , λ C → (fst (fst (wf C)) , (λ j c → witness-roundtrip C c i j)) , snd (wf C)
+        where
+          module _ (C : P-Coalg A B) (c : CoalgCarrier C) where
+            p : P-mor (fst (fst (wf C))) (CoalgOut C c) ≡ xc (fst (fst (wf C)) c)
+            p i = snd (fst (wf C)) i c
+
+            roundtrip-p : P-mor (fst (fst (wf C))) (CoalgOut C c) ≡ xc (fst (fst (wf C)) c)
+            roundtrip-p i =
+              snd (fst (snd (coalgBridgeFwd (coalgBridgeBwd (xc , wf))) C)) i c
+
+            -- `roundtrip-p` is definitionally `sym (sym p ∙ refl)`.
+            witness-roundtrip : roundtrip-p ≡ p
+            witness-roundtrip = cong sym (∙-idr (sym p))
+
+      coalgBridge-bwdfwd : (r : MTypeCoindCoalg A B X)
+                         → coalgBridgeBwd (coalgBridgeFwd r) ≡ r
+      coalgBridge-bwdfwd r i = record
+        { destr   = CoindCoalg.destr r
+        ; corec   = CoindCoalg.corec r
+          -- the round-tripped `corec-β` is definitionally
+          -- `cong P→out (cong out→P β ∙ refl)`
+        ; corec-β = λ d op c →
+            cong (cong P→out) (∙-idr (cong out→P (CoindCoalg.corec-β r d op c))) i
+        ; corec-η = CoindCoalg.corec-η r
+        }
+
+      -- Carrier-level bridge of Theorem 4.24, final tier.
+      coalgBridge : MTypeCoindCoalg A B X ≃ FinalCoalgOn A B X
+      coalgBridge = record
+        { fwd      = coalgBridgeFwd
+        ; bwd-L    = coalgBridgeBwd
+        ; leftInv  = coalgBridge-bwdfwd
+        ; bwd-R    = coalgBridgeBwd
+        ; rightInv = coalgBridge-fwdbwd
+        }
 
     {-
       Used in Definition 4.12 (a coalgebra configuration determines a
@@ -300,10 +330,16 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
 
        A coinductive configuration over the M-type signature is exactly
        (logically) a coalgebra isomorphism whose source is final.
-       This is a biimplication, not a `≃`: `isFinal` stores its
-       center's hom-witness, which it does not pin, so it is not a
-       proposition and the round-trips do not close.  The strong tier
-       below is a genuine `≃`.
+       This is a biimplication, not a `≃`.  The carrier-level bridge
+       `coalgBridge` is an equivalence; the obstruction is the second
+       step, which trades the target's finality for a coalgebra
+       isomorphism.  `toIso` rebuilds the `CoalgEquiv` from the two
+       finality structures (`coalgEquivFromFinals`) and `fromIso`
+       rebuilds the target's finality from the isomorphism
+       (`finalTransfer`).  At this tier neither `isFinal` nor
+       `CoalgEquiv` is a proposition (hom-witnesses and inverse
+       homotopies are not pinned), so the rebuilt data need not agree
+       with the original.  The strong tier below is a genuine `≃`.
     -}
 
     CoCoalgIsoData : (A : Type ℓ) (B : A → Type ℓ) (C D : Type ℓ) → Type (lsuc ℓ)
@@ -420,10 +456,6 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
             ∙ cong (CoalgHom-∘ (S , sc) (D , xcD) (D , xcD) m) hf≡id
             ∙ CoalgHom-idR (S , sc) (D , xcD) m
 
-      -- `isHFinal` is a proposition: a Π of `isContr`s.
-      isProp-isHFinal : (F : P-Coalg A B) → isProp (isHFinal F)
-      isProp-isHFinal F = isPropΠ (λ _ → isPropIsContr)
-
       -- An endomorphism of a final coalgebra is the identity (dual of
       -- `homEqInitId`), now at the full `CoalgHom` level via
       -- contractibility.
@@ -495,7 +527,7 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
 
     module _ {A : Type ℓ} {B : A → Type ℓ} {X : Type ℓ} where
 
-      bridgeˢFwd : HCoindCoalg (MTypeSignature A B) X → FinalCoalgOnˢ A B X
+      bridgeˢFwd : MTypeHCoindCoalg A B X → FinalCoalgOnˢ A B X
       bridgeˢFwd hind = xc , hfin
         where
           open HCoindCoalg hind
@@ -508,13 +540,8 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
               destrE : DestrAlgebra (MTypeSignature A B) E
               destrE op e = P→out (ec e)
 
-              OpHom : (E → X) → Type ℓ
-              OpHom h = (op : ⊤) (e : E)
-                      → destr op (h e)
-                          ≡ mapOutputs (MTypeArity A B op) h (destrE op e)
-
               HomOp : Type ℓ
-              HomOp = Σ (E → X) OpHom
+              HomOp = Σ (E → X) (isDestrHom (MTypeSignature A B) destrE destr)
 
               isContrOp : isContr HomOp
               isContrOp =
@@ -535,7 +562,7 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
                  → toCoalg (fromCoalg k) ≡ k
               rt k = refl
 
-      bridgeˢBwd : FinalCoalgOnˢ A B X → HCoindCoalg (MTypeSignature A B) X
+      bridgeˢBwd : FinalCoalgOnˢ A B X → MTypeHCoindCoalg A B X
       bridgeˢBwd (xc , hfin) = record
         { destr = λ op x → P→out (xc x)
         ; corec = λ {C} destrC c →
@@ -547,9 +574,8 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
             let ecC : C → P A B C
                 ecC = λ c' → out→P (destrC tt c')
                 HomOpC : Type ℓ
-                HomOpC = Σ (C → X) (λ h' → (op : ⊤) (e : C)
-                           → P→out (xc (h' e))
-                               ≡ mapOutputs (MTypeArity A B op) h' (destrC op e))
+                HomOpC = Σ (C → X) (isDestrHom (MTypeSignature A B) destrC
+                                               (λ _ x → P→out (xc x)))
                 khom : isCoalgHom (C , ecC) (X , xc) h
                 khom = funExt (λ c → sym (cong out→P (h-hom tt c)))
                 mapped : CoalgHom (C , ecC) (X , xc) → HomOpC
@@ -561,17 +587,17 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
         }
 
       -- `FinalCoalgOnˢ` round-trip: `xc` returns by record-η, the
-      -- finality witness by `isProp-isHFinal`.
+      -- finality witness by `isHFinal-isProp`.
       bridgeˢε : (F : FinalCoalgOnˢ A B X) → bridgeˢFwd (bridgeˢBwd F) ≡ F
       bridgeˢε (xc , hfin) i =
           xc
-        , isProp-isHFinal (X , xc)
+        , isHFinal-isProp {F = X , xc}
             (snd (bridgeˢFwd (bridgeˢBwd (xc , hfin)))) hfin i
 
       -- `HCoindCoalg` round-trip: `destr`/`corec`/`corec-β` return by
       -- record-η; `corec-uniq-Σ` lands in a path-space of the
       -- contractible op-hom space, hence a proposition.
-      bridgeˢη : (hind : HCoindCoalg (MTypeSignature A B) X)
+      bridgeˢη : (hind : MTypeHCoindCoalg A B X)
                → bridgeˢBwd (bridgeˢFwd hind) ≡ hind
       bridgeˢη hind i = record
         { destr        = destr
@@ -585,21 +611,15 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
           isProp-Σform :
             {C : Type ℓ} (destrC : DestrAlgebra (MTypeSignature A B) C)
             (h : C → X)
-            (h-hom : (op : ⊤) (e : C)
-                   → destr op (h e)
-                       ≡ mapOutputs (MTypeArity A B op) h (destrC op e))
+            (h-hom : isDestrHom (MTypeSignature A B) destrC destr h)
             → isProp (Σ (h ≡ corec destrC)
-                        (λ p → PathP (λ i₁ → (op : ⊤) (c : C)
-                                       → destr op (p i₁ c)
-                                           ≡ mapOutputs (MTypeArity A B op)
-                                                        (p i₁) (destrC op c))
+                        (λ p → PathP (λ i₁ → isDestrHom (MTypeSignature A B)
+                                                        destrC destr (p i₁))
                                      h-hom (corec-β destrC)))
           isProp-Σform {C} destrC h h-hom = Σform-isProp
             where
               OpHom : (C → X) → Type ℓ
-              OpHom h' = (op : ⊤) (e : C)
-                       → destr op (h' e)
-                           ≡ mapOutputs (MTypeArity A B op) h' (destrC op e)
+              OpHom = isDestrHom (MTypeSignature A B) destrC destr
               HomOp : Type ℓ
               HomOp = Σ (C → X) OpHom
 
@@ -628,9 +648,7 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
           uniqBody :
             {C : Type ℓ} (destrC : DestrAlgebra (MTypeSignature A B) C)
             (h : C → X)
-            (h-hom : (op : ⊤) (e : C)
-                   → destr op (h e)
-                       ≡ mapOutputs (MTypeArity A B op) h (destrC op e))
+            (h-hom : isDestrHom (MTypeSignature A B) destrC destr h)
             → HCoindCoalg.corec-uniq-Σ (bridgeˢBwd (bridgeˢFwd hind)) destrC h h-hom
                 ≡ corec-uniq-Σ destrC h h-hom
           uniqBody destrC h h-hom =
@@ -638,7 +656,7 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
               (HCoindCoalg.corec-uniq-Σ (bridgeˢBwd (bridgeˢFwd hind)) destrC h h-hom)
               (corec-uniq-Σ destrC h h-hom)
 
-      bridgeˢ : HCoindCoalg (MTypeSignature A B) X ≃ FinalCoalgOnˢ A B X
+      bridgeˢ : MTypeHCoindCoalg A B X ≃ FinalCoalgOnˢ A B X
       bridgeˢ = record
         { fwd = bridgeˢFwd ; bwd-L = bridgeˢBwd ; leftInv = bridgeˢη
         ; bwd-R = bridgeˢBwd ; rightInv = bridgeˢε }
@@ -646,7 +664,7 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
     {-
        The "two finals ⇄ one-final-iso" equivalence (dual of
        `fullAlgIso`).  Both round-trips close by propositionality:
-       `isProp-isHFinal` and `isProp-CoalgEquivˢ`.
+       `isHFinal-isProp` and `isProp-CoalgEquivˢ`.
     -}
 
     CoCoalgIsoDataˢ : (A : Type ℓ) (B : A → Type ℓ) (C D : Type ℓ)
@@ -658,15 +676,14 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
 
     module _ {A : Type ℓ} {B : A → Type ℓ} {C D : Type ℓ} where
 
-      fullCoalgIsoˢ :
-        HCoalgConfig A B C D ≃ CoCoalgIsoDataˢ A B C D
+      fullCoalgIsoˢ : HCoalgConfig A B C D ≃ CoCoalgIsoDataˢ A B C D
       fullCoalgIsoˢ = record
         { fwd = λ ((xcC , finalC) , (xcD , finalD)) →
             xcC , xcD , coalgEquivˢFromFinals xcC xcD finalC finalD , finalC
         ; bwd-L = bwdF
         ; leftInv = λ { ((xcC , finalC) , (xcD , finalD)) i →
               (xcC , finalC)
-            , (xcD , isProp-isHFinal (D , xcD)
+            , (xcD , isHFinal-isProp {F = D , xcD}
                        (hFinalTransfer (coalgEquivˢFromFinals xcC xcD finalC finalD)
                                       finalC)
                        finalD i) }
@@ -687,8 +704,8 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
 
       -- Record-η: an `HCoConfig` is its pair of `HCoindCoalg`s.
       HCoConfig-η-≃ :
-        HCoConfig (MTypeSignature A B) C D
-          ≃ (HCoindCoalg (MTypeSignature A B) C × HCoindCoalg (MTypeSignature A B) D)
+        MTypeHCoConfig A B C D
+          ≃ (MTypeHCoindCoalg A B C × MTypeHCoindCoalg A B D)
       HCoConfig-η-≃ = record
         { fwd     = λ hcfg → HCoConfig.hCoindCoalgC hcfg , HCoConfig.hCoindCoalgD hcfg
         ; bwd-L   = λ p → record { hCoindCoalgC = fst p ; hCoindCoalgD = snd p }
@@ -701,7 +718,7 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
          Theorem 4.24 (2) (Coinductive Configurations are Coalgebra Isomorphisms)
          Strong-tier theorem.
 
-             HCoConfig (MTypeSignature A B) C D
+             MTypeHCoConfig A B C D
                ≃
              Σ xcC Σ xcD (CoalgEquivˢ (C,xcC) (D,xcD) × isHFinal (C,xcC))
 
@@ -709,8 +726,7 @@ module coinductive-repair.coconfig-coalg-equiv {ℓ : Level} where
          configuration is exactly a Σ-level coalgebra isomorphism whose
          source is a final coalgebra.
       -}
-      hcoConfigEqvˢ :
-        HCoConfig (MTypeSignature A B) C D ≃ CoCoalgIsoDataˢ A B C D
+      hcoConfigEqvˢ : MTypeHCoConfig A B C D ≃ CoCoalgIsoDataˢ A B C D
       hcoConfigEqvˢ =
         ≃-trans HCoConfig-η-≃
           (≃-trans (≃-× (bridgeˢ {X = C}) (bridgeˢ {X = D})) fullCoalgIsoˢ)

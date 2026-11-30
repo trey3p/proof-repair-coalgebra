@@ -242,7 +242,7 @@ then open `html/everything.html`.
   i.e. intensional Martin-Löf type theory with no K and no univalence. Its
   only postulates are function extensionality and its two coherence
   rules, the computation rule on `happly` and the uniqueness rule, in
-  [common.agda:186-191](common.agda#L186).
+  [common.agda:185-190](common.agda#L185).
   These are the axioms named in the paper's "Type Theory, Notation, and
   Conventions" paragraph (Section 1) and in Section 3.4 ("Repair without
   Univalence").
@@ -272,12 +272,12 @@ below each command.
    ```
 
    ```
-   ./common.agda:186:postulate
-   ./coinductive-repair/coherence.agda:324:            postulate — the head-cell wall and the
+   ./common.agda:185:postulate
+   ./coinductive-repair/coherence.agda:308:            postulate — the head-cell wall and the
    ```
 
    (The two lines may appear in either order.) The first is the block declaring `ext`, `happlyExt` and
-   `extHapply` ([common.agda:186-191](common.agda#L186)); the second is
+   `extHapply` ([common.agda:185-190](common.agda#L185)); the second is
    inside a comment (`{- … -}`), not a declaration.
 
 3. **No unsafe pragmas or options** (termination/positivity checking
@@ -325,8 +325,8 @@ Get-ChildItem -Recurse -Filter *.agda | Select-String -Pattern 'OPTIONS.*--safe'
 | `common.agda` | Base types, path algebra, transport lemmas, funext postulates, bi-invertible equivalences `_≃_`. |
 | `palg.agda` | Polynomial functors, P-algebras, homomorphisms, algebra equivalences, homotopy-initiality (§3.1). |
 | `inductive-repair/indspec.agda` | Constructor arities, signatures, constructor algebras, induction principles, `IndAlg` (§2). |
-| `inductive-repair/config.agda` | Configurations and Proposition 2.3. |
-| `inductive-repair/coherence.agda` | PUMPKIN Pi correctness conditions (Proposition 2.4). |
+| `inductive-repair/config.agda` | Configurations and Proposition 2.4. |
+| `inductive-repair/coherence.agda` | PUMPKIN Pi correctness conditions (Proposition 2.3). |
 | `inductive-repair/indalg-prop.agda` | Uniqueness of the induction structure on a fixed algebra (used by `config.agda`). |
 | `inductive-repair/repair-ops.agda` | `repair-Π`: transferring a theorem across a configuration. |
 | `inductive-repair/wtype-config.agda` | W-type configurations (Definition 3.9, Lemma 3.10). |
@@ -336,6 +336,7 @@ Get-ChildItem -Recurse -Filter *.agda | Select-String -Pattern 'OPTIONS.*--safe'
 | `inductive-repair/alg-iso.agda` | Algebra-equivalence lemmas, uniqueness of repair. |
 | `inductive-repair/conversion.agda` | Proposition 3.14. |
 | `inductive-repair/config-alg-equiv.agda` | Theorem 3.11. |
+| `inductive-repair/examples/bin.agda` | `Bin`/`Pos`, the polynomial `1 + X`, and `Bin`'s native induction principle (binary iteration, no `ℕ`), used for `BinInit`. |
 | `inductive-repair/examples/nat.agda` | Running example `Nat`/`Bin` (Introduction, Examples 3.3, 3.5, 3.8, 3.12). |
 | `inductive-repair/examples/finvec.agda` | `Vec A n` vs. `Fin n → A` case study (§2). |
 | `coinductive-repair/cubical-common.agda` | Cubical basics: paths, h-levels, `_≃_`, `_↔_`. |
@@ -365,7 +366,7 @@ the Agda declaration that formalizes it. To check a claim:
    declaration's type with the statement in the paper. The comment
    directly above it names the paper item, e.g. `-- Theorem 3.11 (...)`.
    Where the Agda statement differs in form from the paper, the table
-   says how (for example, heterogeneous equality in Proposition 2.4, or
+   says how (for example, heterogeneous equality in Proposition 2.3, or
    the Agda name of an object written differently in the paper).
 
 ## Section 1: Introduction
@@ -373,11 +374,11 @@ the Agda declaration that formalizes it. To check a claim:
 | Paper | Agda | Location |
 |-------|------|----------|
 | Motivating example `Nat`/`Bin` | module `inductive-repair.examples.nat` | [inductive-repair/examples/nat.agda](inductive-repair/examples/nat.agda) |
-| | `Bin` (with `Pos`) | [inductive-repair/examples/nat.agda:64](inductive-repair/examples/nat.agda#L64) |
-| | `isZeroN`, `isZeroB` (pattern-matching versions) | [inductive-repair/examples/nat.agda:467](inductive-repair/examples/nat.agda#L467), [:471](inductive-repair/examples/nat.agda#L471) |
-| | `zUnit` (named `zero-is-unit`) | [inductive-repair/examples/nat.agda:496](inductive-repair/examples/nat.agda#L496) |
-| | `zUnitB-nat b = zUnit (toNat b)` (named `zero-is-unit-Bin`, via `repair-Π`) | [inductive-repair/examples/nat.agda:503](inductive-repair/examples/nat.agda#L503), [inductive-repair/repair-ops.agda:22](inductive-repair/repair-ops.agda#L22) |
-| Conventions: only axioms are funext + its two rules | see [Axioms](#axioms-and-trusted-base) | [common.agda:186](common.agda#L186) |
+| | `Bin` (with `Pos`) | [inductive-repair/examples/bin.agda:35](inductive-repair/examples/bin.agda#L35) |
+| | `isZeroN`, `isZeroB` (pattern-matching versions) | [inductive-repair/examples/nat.agda:442](inductive-repair/examples/nat.agda#L442), [:446](inductive-repair/examples/nat.agda#L446) |
+| | `zUnit` (named `zero-is-unit`) | [inductive-repair/examples/nat.agda:471](inductive-repair/examples/nat.agda#L471) |
+| | `zUnitB-nat b = zUnit (toNat b)` (named `zero-is-unit-Bin`, via `repair-Π`) | [inductive-repair/examples/nat.agda:478](inductive-repair/examples/nat.agda#L478), [inductive-repair/repair-ops.agda:22](inductive-repair/repair-ops.agda#L22) |
+| Conventions: only axioms are funext + its two rules | see [Axioms](#axioms-and-trusted-base) | [common.agda:185](common.agda#L185) |
 
 ## Section 2: Proof Repair via Configurations
 
@@ -398,16 +399,16 @@ the Agda declaration that formalizes it. To check a claim:
 | | β law (named `BetaLaw`) | [inductive-repair/indspec.agda:137](inductive-repair/indspec.agda#L137) |
 | | `IndAlg` (fields `algebra`, `ind`, `beta`) | [inductive-repair/indspec.agda:189](inductive-repair/indspec.agda#L189) |
 | | `Config` (fields `indAlgC`, `indAlgD`) | [inductive-repair/config.agda:28](inductive-repair/config.agda#L28) |
-| **Proposition 2.3** (Configurations and Inductive Equivalences are Equivalent) | `configEquiv : (IndAlg sig C × (C ≃ D)) ≃ Config sig C D` | [inductive-repair/config.agda:336](inductive-repair/config.agda#L336) |
-| | the two maps: `equivToConfig`, `configToEquiv` | [inductive-repair/config.agda:203](inductive-repair/config.agda#L203), [:214](inductive-repair/config.agda#L214) |
-| | proof sketch: `fold`, its β rule `fold-β`, uniqueness `fold-unique` | [inductive-repair/indspec.agda:200](inductive-repair/indspec.agda#L200), [:209](inductive-repair/indspec.agda#L209), [:320](inductive-repair/indspec.agda#L320) |
-| **Proposition 2.4** (Correctness Conditions) | module `Coherence cfg` | [inductive-repair/coherence.agda:27](inductive-repair/coherence.agda#L27) |
+| **Proposition 2.3** (Correctness Conditions) | module `Coherence cfg` | [inductive-repair/coherence.agda:27](inductive-repair/coherence.agda#L27) |
 | | (1) `constr_ok`: `constr-ok` (the heterogeneous form noted in the paper) | [inductive-repair/coherence.agda:44](inductive-repair/coherence.agda#L44) |
 | | (2) `iota_ok`: `beta-ok-C`, `beta-ok-D` | [inductive-repair/coherence.agda:57](inductive-repair/coherence.agda#L57), [:60](inductive-repair/coherence.agda#L60) |
 | | (3) `elim_ok`: `elim-ok`; the transported cases `φ* cs_D` are `deriveCasesC` | [inductive-repair/coherence.agda:93](inductive-repair/coherence.agda#L93), [:80](inductive-repair/coherence.agda#L80) |
+| **Proposition 2.4** (Configurations and Inductive Equivalences are Equivalent) | `configEquiv : (IndAlg sig C × (C ≃ D)) ≃ Config sig C D` | [inductive-repair/config.agda:336](inductive-repair/config.agda#L336) |
+| | the two maps: `equivToConfig`, `configToEquiv` | [inductive-repair/config.agda:203](inductive-repair/config.agda#L203), [:214](inductive-repair/config.agda#L214) |
+| | proof sketch: `fold`, its β rule `fold-β`, uniqueness `fold-unique` | [inductive-repair/indspec.agda:200](inductive-repair/indspec.agda#L200), [:209](inductive-repair/indspec.agda#L209), [:320](inductive-repair/indspec.agda#L320) |
 | `Eta` data of prior work is redundant (footnote; conjecture of Viola et al.) | `IndAlg.eta` derives `EtaLaw` from the other fields | [inductive-repair/indspec.agda:223](inductive-repair/indspec.agda#L223), [:150](inductive-repair/indspec.agda#L150) |
-| `Vec A n` vs. `Fin n → A` case study, repaired index by index | `finVecConfig : (n : ℕ) → Config (sig n) (Vec A n) (FinSet n A)` | [inductive-repair/examples/finvec.agda:156](inductive-repair/examples/finvec.agda#L156) |
-| | correctness conditions at each `n`: `CoherenceFV` | [inductive-repair/examples/finvec.agda:226](inductive-repair/examples/finvec.agda#L226) |
+| `Vec A n` vs. `Fin n → A` case study, repaired index by index | `finVecConfig : (n : ℕ) → Config (sig n) (Vec A n) (FinSet n A)` | [inductive-repair/examples/finvec.agda:136](inductive-repair/examples/finvec.agda#L136) |
+| | correctness conditions at each `n`: `CoherenceFV` | [inductive-repair/examples/finvec.agda:147](inductive-repair/examples/finvec.agda#L147) |
 
 ## Section 3: Algebraic Foundations for Proof Repair
 
@@ -416,130 +417,136 @@ the Agda declaration that formalizes it. To check a claim:
 | **Definition 3.1** (Polynomial Endofunctor) | `P` | [palg.agda:17](palg.agda#L17) |
 | | `P-map`, functor laws `P-∘`, `P-id` | [palg.agda:22](palg.agda#L22), [:28](palg.agda#L28), [:37](palg.agda#L37) |
 | **Definition 3.2** (P-algebra) | `P-Alg` | [palg.agda:70](palg.agda#L70) |
-| **Example 3.3** (Nat Algebra) | `1 + X` is the polynomial `(Bool, PolyB)` | [inductive-repair/examples/nat.agda:160](inductive-repair/examples/nat.agda#L160) |
-| | `Nat` algebra: `supℕ` (W-type form) / `pointEndo zero succ` | [inductive-repair/examples/nat.agda:168](inductive-repair/examples/nat.agda#L168), [:287](inductive-repair/examples/nat.agda#L287) |
-| | `Bin` algebra `[bzero, binSucc]`: `supBin` | [inductive-repair/examples/nat.agda:203](inductive-repair/examples/nat.agda#L203) |
+| **Example 3.3** (Nat Algebra) | `1 + X` is the polynomial `(Bool, PolyB)` | [inductive-repair/examples/bin.agda:62](inductive-repair/examples/bin.agda#L62) |
+| | `Nat` algebra: `supℕ` (W-type form) / `pointEndo zero succ` | [inductive-repair/examples/nat.agda:136](inductive-repair/examples/nat.agda#L136), [:238](inductive-repair/examples/nat.agda#L238) |
+| | `Bin` algebra `[bzero, binSucc]`: `supBin` | [inductive-repair/examples/bin.agda:69](inductive-repair/examples/bin.agda#L69) |
 | **Definition 3.4** (Algebra Homomorphism) | `isAlgHom` | [palg.agda:85](palg.agda#L85) |
 | | `AlgHom` | [palg.agda:96](palg.agda#L96) |
 | | composition `AlgHom-∘`, identity `id-hom` | [palg.agda:103](palg.agda#L103), [:148](palg.agda#L148) |
-| **Example 3.5** (Nat Homomorphism) | `fromNat-hom` | [inductive-repair/examples/nat.agda:317](inductive-repair/examples/nat.agda#L317) |
+| **Example 3.5** (Nat Homomorphism) | `fromNat-hom` | [inductive-repair/examples/nat.agda:268](inductive-repair/examples/nat.agda#L268) |
 | **Definition 3.6** (Algebra Equivalence) | `isAlgEquiv` | [palg.agda:157](palg.agda#L157) |
 | | `AlgEquiv` | [palg.agda:166](palg.agda#L166) |
-| | "the carrier maps form a type equivalence": `algEquivToTypeEquiv` | [inductive-repair/config-alg-equiv.agda:40](inductive-repair/config-alg-equiv.agda#L40) |
+| | "the carrier maps form a type equivalence": `algEquivToTypeEquiv` | [inductive-repair/config-alg-equiv.agda:45](inductive-repair/config-alg-equiv.agda#L45) |
 | **Definition 3.7** (Homotopy-initial Algebra) | `isInitAlg` | [palg.agda:123](palg.agda#L123) |
-| **Example 3.8** (Motivating Example with Initial Algebras) | `NatInit`: `ℕ-InitAlgOn` | [inductive-repair/examples/nat.agda:196](inductive-repair/examples/nat.agda#L196) |
-| | `BinInit`: `Bin-InitAlgOn`, `Bin-InitAlg` | [inductive-repair/examples/nat.agda:223](inductive-repair/examples/nat.agda#L223), [:232](inductive-repair/examples/nat.agda#L232) |
-| | `recNat`, `recNat-zero`, `recNat-succ` | [inductive-repair/examples/nat.agda:292](inductive-repair/examples/nat.agda#L292), [:297](inductive-repair/examples/nat.agda#L297), [:303](inductive-repair/examples/nat.agda#L303) |
-| | `indNat` (named `indNatIndAlg`), `indNat-zero`, `indNat-succ` | [inductive-repair/examples/nat.agda:335](inductive-repair/examples/nat.agda#L335), [:340](inductive-repair/examples/nat.agda#L340), [:346](inductive-repair/examples/nat.agda#L346) |
-| | `isZeroN` (named `isZeroNAlg`), `+` (named `_+N_`), `zUnit` (named `zero-is-unitAlg`) | [inductive-repair/examples/nat.agda:354](inductive-repair/examples/nat.agda#L354), [:357](inductive-repair/examples/nat.agda#L357), [:362](inductive-repair/examples/nat.agda#L362) |
-| | repaired: `recBin`, `recBin-zero`, `recBin-succ` | [inductive-repair/examples/nat.agda:404](inductive-repair/examples/nat.agda#L404), [:407](inductive-repair/examples/nat.agda#L407), [:413](inductive-repair/examples/nat.agda#L413) |
-| | repaired: `indBin`, `isZeroB` (named `isZeroBinAlg`), `zUnitB` | [inductive-repair/examples/nat.agda:419](inductive-repair/examples/nat.agda#L419), [:428](inductive-repair/examples/nat.agda#L428), [:434](inductive-repair/examples/nat.agda#L434) |
+| **Example 3.8** (Motivating Example with Initial Algebras) | `NatInit`: `ℕ-InitAlgOn` | [inductive-repair/examples/nat.agda:164](inductive-repair/examples/nat.agda#L164) |
+| | `BinInit`: `Bin-InitAlgOn`, `Bin-InitAlg` | [inductive-repair/examples/nat.agda:179](inductive-repair/examples/nat.agda#L179), [:183](inductive-repair/examples/nat.agda#L183) |
+| | `BinInit` is proved natively, not transported from `Nat`: `Bin-InitAlgOn = bridgeFwd wIndAlgBin`, where `wIndAlgBin` is `Bin`'s own induction principle (`indBinS`, by binary iteration `it`; the β rule uses `Bin-isSet`, via Hedberg) | [inductive-repair/examples/bin.agda:293](inductive-repair/examples/bin.agda#L293), [:241](inductive-repair/examples/bin.agda#L241), [:79](inductive-repair/examples/bin.agda#L79), [:219](inductive-repair/examples/bin.agda#L219) |
+| | the repaired programs compute natively, by `refl` on closed inputs: `recBin-five`, `isZeroBinAlg-five`, `+B-five` | [inductive-repair/examples/nat.agda:405](inductive-repair/examples/nat.agda#L405) |
+| | `recNat`, `recNat-zero`, `recNat-succ` | [inductive-repair/examples/nat.agda:243](inductive-repair/examples/nat.agda#L243), [:248](inductive-repair/examples/nat.agda#L248), [:254](inductive-repair/examples/nat.agda#L254) |
+| | `indNat` (named `indNatIndAlg`), `indNat-zero`, `indNat-succ` | [inductive-repair/examples/nat.agda:286](inductive-repair/examples/nat.agda#L286), [:291](inductive-repair/examples/nat.agda#L291), [:297](inductive-repair/examples/nat.agda#L297) |
+| | `isZeroN` (named `isZeroNAlg`), `+` (named `_+N_`), `zUnit` (named `zero-is-unitAlg`) | [inductive-repair/examples/nat.agda:305](inductive-repair/examples/nat.agda#L305), [:308](inductive-repair/examples/nat.agda#L308), [:313](inductive-repair/examples/nat.agda#L313) |
+| | repaired: `recBin`, `recBin-zero`, `recBin-succ` | [inductive-repair/examples/nat.agda:355](inductive-repair/examples/nat.agda#L355), [:358](inductive-repair/examples/nat.agda#L358), [:364](inductive-repair/examples/nat.agda#L364) |
+| | repaired: `indBin`, `isZeroB` (named `isZeroBinAlg`), `zUnitB` | [inductive-repair/examples/nat.agda:370](inductive-repair/examples/nat.agda#L370), [:379](inductive-repair/examples/nat.agda#L379), [:385](inductive-repair/examples/nat.agda#L385) |
 | **Definition 3.9** (W-type Configurations) | `WTypeArity` | [inductive-repair/wtype-config.agda:20](inductive-repair/wtype-config.agda#L20) |
 | | `WTypeSignature`, `WTypeIndAlg` | [inductive-repair/wtype-config.agda:23](inductive-repair/wtype-config.agda#L23), [:27](inductive-repair/wtype-config.agda#L27) |
 | | `WTypeConfig` | [inductive-repair/wtype-config.agda:31](inductive-repair/wtype-config.agda#L31) |
 | **Lemma 3.10** (Configurations Faithfully Embed into W-type Configurations) | the polynomial: `A`, `B` (using `recPos`) | [inductive-repair/wtype-config.agda:277](inductive-repair/wtype-config.agda#L277), [:280](inductive-repair/wtype-config.agda#L280), [:44](inductive-repair/wtype-config.agda#L44) |
 | | the embedding `Config sig C D → Σ A Σ B WTypeConfig A B C D`: `allConfigWTypeConfig` | [inductive-repair/wtype-config.agda:421](inductive-repair/wtype-config.agda#L421) |
 | | faithfulness `φ_W = φ`, `ψ_W = ψ`: `wtypeConfigEquivAgree-f`, `wtypeConfigEquivAgree-g` | [inductive-repair/wtype-config.agda:433](inductive-repair/wtype-config.agda#L433), [:438](inductive-repair/wtype-config.agda#L438) |
-| **Theorem 3.11** (W-type Configurations are Unique Algebra Equivalences) | `wtypeConfigEqv : WTypeConfig A B C D ≃ AlgInitEquiv A B C D` | [inductive-repair/config-alg-equiv.agda:260](inductive-repair/config-alg-equiv.agda#L260) |
-| | right-hand side `Σ σ_C Σ σ_D (AlgEquiv … × isInitAlg …)`: `AlgInitEquiv` | [inductive-repair/config-alg-equiv.agda:115](inductive-repair/config-alg-equiv.agda#L115) |
-| | proof sketch: carrier-level bridge `bridgeEqv`; pairs of initial algebras vs. one initial algebra plus an iso, `fullAlgIso` | [inductive-repair/bridge.agda:476](inductive-repair/bridge.agda#L476), [inductive-repair/config-alg-equiv.agda:166](inductive-repair/config-alg-equiv.agda#L166) |
+| **Theorem 3.11** (W-type Configurations are Unique Algebra Equivalences) | `wtypeConfigEqv : WTypeConfig A B C D ≃ AlgInitEquiv A B C D` | [inductive-repair/config-alg-equiv.agda:257](inductive-repair/config-alg-equiv.agda#L257) |
+| | right-hand side `Σ σ_C Σ σ_D (AlgEquiv … × isInitAlg …)`: `AlgInitEquiv` | [inductive-repair/config-alg-equiv.agda:118](inductive-repair/config-alg-equiv.agda#L118) |
+| | proof sketch: carrier-level bridge `bridgeEqv`; pairs of initial algebras vs. one initial algebra plus an iso, `fullAlgIso` | [inductive-repair/bridge.agda:470](inductive-repair/bridge.agda#L470), [inductive-repair/config-alg-equiv.agda:168](inductive-repair/config-alg-equiv.agda#L168) |
 | | uniqueness: `isContr-AlgEquiv` (via `isProp-AlgEquiv`) | [inductive-repair/alg-iso.agda:304](inductive-repair/alg-iso.agda#L304), [:258](inductive-repair/alg-iso.agda#L258) |
-| **Example 3.12** (Motivating Example with Algebra Equivalence) | `toNat/fromNat : Nat ≃ Bin`: `nat-bin-eqv` (homomorphism: `fromNat-hom`) | [inductive-repair/examples/nat.agda:142](inductive-repair/examples/nat.agda#L142) |
-| | `recNatSwap` | [inductive-repair/examples/nat.agda:447](inductive-repair/examples/nat.agda#L447) |
-| | `isZeroCoh` | [inductive-repair/examples/nat.agda:460](inductive-repair/examples/nat.agda#L460) |
-| | `zUnitB-nat : (b : Bin) → toNat b + zero ≡ toNat b` (named `zero-is-unit-Bin`) | [inductive-repair/examples/nat.agda:503](inductive-repair/examples/nat.agda#L503) |
-| | `zUnitCoh` (named `zero-is-unit-Bin-coh`) | [inductive-repair/examples/nat.agda:513](inductive-repair/examples/nat.agda#L513) |
+| **Example 3.12** (Motivating Example with Algebra Equivalence) | `toNat/fromNat : Nat ≃ Bin`: `nat-bin-eqv` (homomorphism: `fromNat-hom`) | [inductive-repair/examples/nat.agda:115](inductive-repair/examples/nat.agda#L115) |
+| | `recNatSwap` | [inductive-repair/examples/nat.agda:422](inductive-repair/examples/nat.agda#L422) |
+| | `isZeroCoh` | [inductive-repair/examples/nat.agda:435](inductive-repair/examples/nat.agda#L435) |
+| | `zUnitB-nat : (b : Bin) → toNat b + zero ≡ toNat b` (named `zero-is-unit-Bin`) | [inductive-repair/examples/nat.agda:478](inductive-repair/examples/nat.agda#L478) |
+| | `zUnitCoh` (named `zero-is-unit-Bin-coh`) | [inductive-repair/examples/nat.agda:488](inductive-repair/examples/nat.agda#L488) |
 | **Definition 3.13** (Algebra Configuration) | `InitAlgOn` (record with `sup`, `isInit`) | [palg.agda:141](palg.agda#L141) |
 | | `AlgConfig` | [inductive-repair/palg-config.agda:23](inductive-repair/palg-config.agda#L23) |
 | The repair map of an algebra configuration is an algebra isomorphism (§3.3) | `algConfigToAlgEquiv` | [inductive-repair/palg-config.agda:234](inductive-repair/palg-config.agda#L234) |
 | All three correctness conditions follow from the two initial algebras alone (§3.3) | module `AlgCoherence`; `constr_ok` is `constr-ok-init` | [inductive-repair/palg-coherence.agda:41](inductive-repair/palg-coherence.agda#L41), [:64](inductive-repair/palg-coherence.agda#L64) |
-| **Proposition 3.14** (Algebra Config iff Configuration) | (→) `configToPalg` | [inductive-repair/conversion.agda:40](inductive-repair/conversion.agda#L40) |
-| | (←) `palgConfigToConfig`, which lands on a W-type signature as the proof sketch says | [inductive-repair/conversion.agda:55](inductive-repair/conversion.agda#L55) |
+| **Proposition 3.14** (Algebra Config iff Configuration) | (→) `configToPalg` | [inductive-repair/conversion.agda:44](inductive-repair/conversion.agda#L44) |
+| | (←) `palgConfigToConfig`, which lands on a W-type signature as the proof sketch says | [inductive-repair/conversion.agda:59](inductive-repair/conversion.agda#L59) |
+| | (←) packaged as a `SigConfig` over `WTypeSignature A B`: `palgConfigToSigConfig` | [inductive-repair/conversion.agda:73](inductive-repair/conversion.agda#L73) |
 | **Proposition 3.15** (Repair by Instantiation) | `foldSwap` | [inductive-repair/palg-config.agda:272](inductive-repair/palg-config.agda#L272) |
-| Induction is a fold into the total-space algebra (§3.3, after Prop. 3.15) | `bridgeBwd` (= `initToHalf.initAlgToIndAlg`) | [inductive-repair/bridge.agda:36](inductive-repair/bridge.agda#L36) |
-| §3.4 Repair without Univalence | the whole inductive development; see [Axioms](#axioms-and-trusted-base) | [common.agda:186](common.agda#L186) |
+| Induction is a fold into the total-space algebra (§3.3, after Prop. 3.15) | `bridgeBwd` (= `initToHalf.initAlgToIndAlg`) | [inductive-repair/bridge.agda:40](inductive-repair/bridge.agda#L40) |
+| §3.4 Repair without Univalence | the whole inductive development; see [Axioms](#axioms-and-trusted-base) | [common.agda:185](common.agda#L185) |
 
 ## Section 4: Coinductive Types and Final Coalgebras
 
 The coinductive files redefine `P` and its action (`P-mor`, the paper's
-`P-map`) at [coinductive-repair/coalg.agda:49](coinductive-repair/coalg.agda#L49)
-and [:52](coinductive-repair/coalg.agda#L52), for Cubical Agda.
+`P-map`) at [coinductive-repair/coalg.agda:48](coinductive-repair/coalg.agda#L48)
+and [:51](coinductive-repair/coalg.agda#L51), for Cubical Agda.
 
 | Paper | Agda | Location |
 |-------|------|----------|
-| `Stream`, `cons`, `streamComp`, `Stream'` (§4 opening listings) | `Stream`, `cons`, `streamComp`, `Stream'` | [coinductive-repair/examples/stream.agda:59](coinductive-repair/examples/stream.agda#L59), [:72](coinductive-repair/examples/stream.agda#L72), [:79](coinductive-repair/examples/stream.agda#L79), [:66](coinductive-repair/examples/stream.agda#L66) |
-| **Definition 4.1** (Coalgebra) | `P-Coalg` | [coinductive-repair/coalg.agda:57](coinductive-repair/coalg.agda#L57) |
-| **Example 4.2** (Stream Coalgebra) | `outStream`, `StreamCoalg` (positions `Obs = λ _ → ⊤`) | [coinductive-repair/examples/stream.agda:91](coinductive-repair/examples/stream.agda#L91), [:97](coinductive-repair/examples/stream.agda#L97), [:56](coinductive-repair/examples/stream.agda#L56) |
+| `Stream`, `cons`, `streamComp`, `Stream'` (§4 opening listings) | `Stream`, `cons`, `streamComp`, `Stream'` | [coinductive-repair/examples/stream.agda:49](coinductive-repair/examples/stream.agda#L49), [:72](coinductive-repair/examples/stream.agda#L72), [:79](coinductive-repair/examples/stream.agda#L79), [:56](coinductive-repair/examples/stream.agda#L56) |
+| **Definition 4.1** (Coalgebra) | `P-Coalg` | [coinductive-repair/coalg.agda:55](coinductive-repair/coalg.agda#L55) |
+| **Example 4.2** (Stream Coalgebra) | `outStream`, `StreamCoalg` (positions `Obs = λ _ → ⊤`) | [coinductive-repair/examples/stream.agda:91](coinductive-repair/examples/stream.agda#L91), [:97](coinductive-repair/examples/stream.agda#L97), [:69](coinductive-repair/examples/stream.agda#L69) |
 | **Remark 4.3** | stated and proven in the paper (immediate from `P A B X = Σ A (λ a → B a → X)`) | — |
-| **Definition 4.4** (Coalgebra Homomorphism) | `isCoalgHom` | [coinductive-repair/coalg.agda:68](coinductive-repair/coalg.agda#L68) |
-| | `CoalgHom` | [coinductive-repair/coalg.agda:78](coinductive-repair/coalg.agda#L78) |
-| **Example 4.5** (Stream Homomorphism) | `Stream-corec-isHom`, `toStream'-hom` | [coinductive-repair/examples/stream.agda:207](coinductive-repair/examples/stream.agda#L207), [:312](coinductive-repair/examples/stream.agda#L312) |
-| **Definition 4.6** (Final Coalgebra) | `isFinal` | [coinductive-repair/coalg.agda:148](coinductive-repair/coalg.agda#L148) |
-| **Definition 4.7** (Homotopy-Final Coalgebra) | `isHFinal` | [coinductive-repair/coalg.agda:534](coinductive-repair/coalg.agda#L534) |
+| **Definition 4.4** (Coalgebra Homomorphism) | `isCoalgHom` | [coinductive-repair/coalg.agda:65](coinductive-repair/coalg.agda#L65) |
+| | `CoalgHom` | [coinductive-repair/coalg.agda:72](coinductive-repair/coalg.agda#L72) |
+| **Example 4.5** (Stream Homomorphism) | `Stream-corec-isHom`, `toStream'-hom` | [coinductive-repair/examples/stream.agda:192](coinductive-repair/examples/stream.agda#L192), [:326](coinductive-repair/examples/stream.agda#L326) |
+| **Definition 4.6** (Final Coalgebra) | `isFinal` | [coinductive-repair/coalg.agda:146](coinductive-repair/coalg.agda#L146) |
+| **Definition 4.7** (Homotopy-Final Coalgebra) | `isHFinal` | [coinductive-repair/coalg.agda:516](coinductive-repair/coalg.agda#L516) |
 | **Example 4.8** (Final Stream Coalgebra) | `outStream`, `Stream-corec` | [coinductive-repair/examples/stream.agda:91](coinductive-repair/examples/stream.agda#L91), [:107](coinductive-repair/examples/stream.agda#L107) |
-| | "a homomorphism definitionally": `Stream-corec-isHom` (`= refl`) | [coinductive-repair/examples/stream.agda:207](coinductive-repair/examples/stream.agda#L207) |
-| | "the unique such function": `Stream-isFinal` | [coinductive-repair/examples/stream.agda:248](coinductive-repair/examples/stream.agda#L248) |
-| **Definition 4.9** (Bisimulation) | `Bisim` (fields `b-shape`, `b-pos`; positions related over a `PathP` along `b-shape`) | [coinductive-repair/coalg.agda:176](coinductive-repair/coalg.agda#L176) |
-| | `isBisim` | [coinductive-repair/coalg.agda:191](coinductive-repair/coalg.agda#L191) |
-| **Proposition 4.10** (Coinduction Principle for Final Coalgebra) | `coind-from-isFinal` | [coinductive-repair/coalg.agda:333](coinductive-repair/coalg.agda#L333) |
-| Bisimulation is the weakest one-step condition supporting Rutten's construction (text after Prop. 4.10) | `Bisim-weakest` | [coinductive-repair/coalg.agda:319](coinductive-repair/coalg.agda#L319) |
-| | `Bisim` supports the construction: `isBisim→isRuttenBisim` | [coinductive-repair/coalg.agda:245](coinductive-repair/coalg.agda#L245) |
-| | any condition supporting it implies `Bisim`: `isRuttenBisim→isBisim` | [coinductive-repair/coalg.agda:303](coinductive-repair/coalg.agda#L303) |
-| **Example 4.11** (Bisimulation on Streams) | `StreamBis`, `Stream-coind` | [coinductive-repair/examples/stream.agda:146](coinductive-repair/examples/stream.agda#L146), [:154](coinductive-repair/examples/stream.agda#L154) |
-| **Definition 4.12** ((Homotopy) Coalgebra Configuration) | `FinalCoalgOn` | [coinductive-repair/coconfig-coalg-equiv.agda:124](coinductive-repair/coconfig-coalg-equiv.agda#L124) |
-| | `CoalgConfig A B C D = FinalCoalgOn A B C × FinalCoalgOn A B D` | [coinductive-repair/coconfig-coalg-equiv.agda:128](coinductive-repair/coconfig-coalg-equiv.agda#L128) |
-| | homotopy version: `FinalCoalgOnˢ`, `HCoalgConfig` | [coinductive-repair/coconfig-coalg-equiv.agda:489](coinductive-repair/coconfig-coalg-equiv.agda#L489), [:493](coinductive-repair/coconfig-coalg-equiv.agda#L493) |
-| | "determines a coalgebra isomorphism": `coalgConfigToCoalgEquiv` (via `coalgEquivFromFinals`) | [coinductive-repair/coconfig-coalg-equiv.agda:288](coinductive-repair/coconfig-coalg-equiv.agda#L288), [:220](coinductive-repair/coconfig-coalg-equiv.agda#L220) |
-| | homotopy version: `coalgEquivˢFromFinals` | [coinductive-repair/coconfig-coalg-equiv.agda:438](coinductive-repair/coconfig-coalg-equiv.agda#L438) |
-| **Example 4.13** (Coalgebraic Repair with Stream and Stream') | `consSeed`, `cons-M`, `cons'-M` | [coinductive-repair/examples/stream.agda:126](coinductive-repair/examples/stream.agda#L126), [:134](coinductive-repair/examples/stream.agda#L134), [:137](coinductive-repair/examples/stream.agda#L137) |
-| | `etaR`, `etaStep`, `streamComp-M`, `streamComp'-M` | [coinductive-repair/examples/stream.agda:182](coinductive-repair/examples/stream.agda#L182), [:185](coinductive-repair/examples/stream.agda#L185), [:189](coinductive-repair/examples/stream.agda#L189), [:200](coinductive-repair/examples/stream.agda#L200) |
-| **Definition 4.14** (M-Types) | `HasMRules` (fields `rec` = paper's `corec`, `β-shape`, `β-pos`, `η`) | [coinductive-repair/coalg.agda:203](coinductive-repair/coalg.agda#L203) |
-| | `coind` is derivable, not a rule: `HasMRules-coind` | [coinductive-repair/coalg.agda:411](coinductive-repair/coalg.agda#L411) |
-| Native M-types satisfy the rules (§4.3 listing) | record `M`, `corec` | [coinductive-repair/mtype.agda:26](coinductive-repair/mtype.agda#L26), [:41](coinductive-repair/mtype.agda#L41) |
-| | `M-isFinal`, `M-HasMRules` | [coinductive-repair/coalg.agda:156](coinductive-repair/coalg.agda#L156), [:404](coinductive-repair/coalg.agda#L404) |
-| **Definition 4.15** (Homotopy M-Types) | `HasHMRules` (field `η-Σ`) | [coinductive-repair/coalg.agda:1160](coinductive-repair/coalg.agda#L1160) |
-| `Stream` is a set when its element type is (§4.3, after Def. 4.15) | `isSet-Stream`, `isSet-Stream'` | [coinductive-repair/examples/stream.agda:542](coinductive-repair/examples/stream.agda#L542), [:577](coinductive-repair/examples/stream.agda#L577) |
-| | hence homotopy-final: `Stream-isHFinal`, `Stream'-isHFinal` | [coinductive-repair/examples/stream.agda:556](coinductive-repair/examples/stream.agda#L556), [:588](coinductive-repair/examples/stream.agda#L588) |
-| **Definition 4.16** (Destructor Algebra) | `DestrArity`, `Outputs` | [coinductive-repair/config.agda:46](coinductive-repair/config.agda#L46), [:56](coinductive-repair/config.agda#L56) |
-| | functoriality: `mapOutputs`, `mapOutputs-id`, `mapOutputs-∘` | [coinductive-repair/config.agda:65](coinductive-repair/config.agda#L65), [:72](coinductive-repair/config.agda#L72), [:79](coinductive-repair/config.agda#L79) |
-| | `CoSignature`, `DestrAlgebra` | [coinductive-repair/config.agda:98](coinductive-repair/config.agda#L98), [:111](coinductive-repair/config.agda#L111) |
-| **Definition 4.17** (Coinductive Configuration) | `CoindCoalg` (fields `destr`, `corec`, `corec-β`, `corec-η`) | [coinductive-repair/config.agda:128](coinductive-repair/config.agda#L128) |
-| | `coind` derivable from the fields: `deriveCoind` | [coinductive-repair/config.agda:314](coinductive-repair/config.agda#L314) |
-| | `CoConfig` | [coinductive-repair/config.agda:1088](coinductive-repair/config.agda#L1088) |
-| **Definition 4.18** (Homotopy Coinductive Configuration) | `HCoindCoalg` (field `corec-uniq-Σ`) | [coinductive-repair/config.agda:704](coinductive-repair/config.agda#L704) |
-| | `HCoConfig` | [coinductive-repair/config.agda:1100](coinductive-repair/config.agda#L1100) |
-| **Proposition 4.19** (Correctness Conditions) | module `CoCoherence cfg` (parts 1–3) | [coinductive-repair/coherence.agda:89](coinductive-repair/coherence.agda#L89) |
-| | (1) `destr_ok`: `destr-ok` | [coinductive-repair/coherence.agda:108](coinductive-repair/coherence.agda#L108) |
-| | (2) `iota_ok`: `beta-ok-C`, `beta-ok-D` | [coinductive-repair/coherence.agda:119](coinductive-repair/coherence.agda#L119), [:127](coinductive-repair/coherence.agda#L127) |
-| | (3) `corec_ok`: `corec-ok` | [coinductive-repair/coherence.agda:161](coinductive-repair/coherence.agda#L161) |
-| | (4) `coind_ok`, over `HCoConfig`: module `HCoCoherence`, `coind-ok-strict` | [coinductive-repair/coherence.agda:240](coinductive-repair/coherence.agda#L240), [:593](coinductive-repair/coherence.agda#L593) |
-| | proof sketch: 2-D coinduction derived from `corec-uniq-Σ`, `deriveCoind2D` | [coinductive-repair/config.agda:1072](coinductive-repair/config.agda#L1072) |
-| | (also: `coind_ok` directly when `D` is a set, `coind-ok-strict-isSet`) | [coinductive-repair/coherence.agda:611](coinductive-repair/coherence.agda#L611) |
-| `corec_ok` for streams (text after Prop. 4.19) | `corecSwap'` | [coinductive-repair/examples/stream.agda:347](coinductive-repair/examples/stream.agda#L347) |
-| Streams over an h-set form an `HCoConfig` (text after Prop. 4.19) | `streamHCoConfig` | [coinductive-repair/examples/stream.agda:610](coinductive-repair/examples/stream.agda#L610) |
-| **Example 4.20** (Stream and Stream' Repair via Configurations) | `StreamSig` | [coinductive-repair/examples/stream.agda:379](coinductive-repair/examples/stream.agda#L379) |
-| | `streamCoindCoalg`, `stream'CoindCoalg`, `streamCoConfig` | [coinductive-repair/examples/stream.agda:384](coinductive-repair/examples/stream.agda#L384), [:387](coinductive-repair/examples/stream.agda#L387), [:391](coinductive-repair/examples/stream.agda#L391) |
-| | `unfold` | [coinductive-repair/examples/stream.agda:401](coinductive-repair/examples/stream.agda#L401) |
-| | `consVia`, `consCfg`, `consCfg'` | [coinductive-repair/examples/stream.agda:437](coinductive-repair/examples/stream.agda#L437), [:445](coinductive-repair/examples/stream.agda#L445), [:447](coinductive-repair/examples/stream.agda#L447) |
-| | `streamCompCfg`, `streamCompCfg'` | [coinductive-repair/examples/stream.agda:465](coinductive-repair/examples/stream.agda#L465), [:477](coinductive-repair/examples/stream.agda#L477) |
-| | "each equation holds definitionally": `consCfg'-head`, `consCfg'-next` (both `= refl`) | [coinductive-repair/examples/stream.agda:492](coinductive-repair/examples/stream.agda#L492), [:496](coinductive-repair/examples/stream.agda#L496) |
-| **Theorem 4.21** ((Homotopy) M-Types are (Homotopy) Final Coalgebras) | (1) `HasMRules-≃-isFinal` | [coinductive-repair/coalg.agda:425](coinductive-repair/coalg.agda#L425) |
-| | (2) `HasHMRules-≃-isHFinal` | [coinductive-repair/coalg.agda:1278](coinductive-repair/coalg.agda#L1278) |
-| **Definition 4.22** (M-type Configuration) | `MTypeArity` | [coinductive-repair/coconfig-coalg-equiv.agda:34](coinductive-repair/coconfig-coalg-equiv.agda#L34) |
-| | `MTypeSignature` | [coinductive-repair/coconfig-coalg-equiv.agda:38](coinductive-repair/coconfig-coalg-equiv.agda#L38) |
-| | `MTypeCoindCoalg A B C = CoindCoalg (MTypeSignature A B) C` | [coinductive-repair/coconfig-coalg-equiv.agda:43](coinductive-repair/coconfig-coalg-equiv.agda#L43) |
-| | `MTypeCoConfig A B C D = CoConfig (MTypeSignature A B) C D` | [coinductive-repair/coconfig-coalg-equiv.agda:47](coinductive-repair/coconfig-coalg-equiv.agda#L47) |
-| Coalgebra equivalence `CoalgEquiv` (§4.4, before Lemma 4.23) | `CoalgEquiv` | [coinductive-repair/coconfig-coalg-equiv.agda:104](coinductive-repair/coconfig-coalg-equiv.agda#L104) |
-| Homotopy version `CoalgEquiv^H` | `CoalgEquivˢ` | [coinductive-repair/coconfig-coalg-equiv.agda:400](coinductive-repair/coconfig-coalg-equiv.agda#L400) |
-| **Lemma 4.23** (Coinductive Configurations Faithfully Embed into M-type Configurations) | the polynomial: `A`, `B` (using `recPos`) | [coinductive-repair/mtype-config.agda:177](coinductive-repair/mtype-config.agda#L177), [:180](coinductive-repair/mtype-config.agda#L180), [:69](coinductive-repair/mtype-config.agda#L69) |
-| | the embedding `CoConfig sig C D → Σ A Σ B MTypeCoConfig A B C D`: `allCoConfigMTypeCoConfig` | [coinductive-repair/mtype-config.agda:301](coinductive-repair/mtype-config.agda#L301) |
-| | faithfulness: `mtypeCoConfigEquivAgree-f`, `mtypeCoConfigEquivAgree-g` | [coinductive-repair/mtype-config.agda:316](coinductive-repair/mtype-config.agda#L316), [:325](coinductive-repair/mtype-config.agda#L325) |
-| **Theorem 4.24** (Coinductive Configurations are Coalgebra Isomorphisms) | (1) `mtypeCoConfig↔ : MTypeCoConfig A B C D ↔ CoCoalgIsoData A B C D` | [coinductive-repair/coconfig-coalg-equiv.agda:336](coinductive-repair/coconfig-coalg-equiv.agda#L336) |
-| | right-hand side of (1): `CoCoalgIsoData` | [coinductive-repair/coconfig-coalg-equiv.agda:309](coinductive-repair/coconfig-coalg-equiv.agda#L309) |
-| | (2) `hcoConfigEqvˢ : HCoConfig (MTypeSignature A B) C D ≃ CoCoalgIsoDataˢ A B C D` | [coinductive-repair/coconfig-coalg-equiv.agda:712](coinductive-repair/coconfig-coalg-equiv.agda#L712) |
-| | right-hand side of (2): `CoCoalgIsoDataˢ` | [coinductive-repair/coconfig-coalg-equiv.agda:652](coinductive-repair/coconfig-coalg-equiv.agda#L652) |
-| | proof sketch: carrier-level bridges `coalgBridgeFwd`/`coalgBridgeBwd` (final) and `bridgeˢ` (homotopy-final); `fullCoalgIsoˢ : HCoalgConfig A B C D ≃ CoCoalgIsoDataˢ A B C D` | [coinductive-repair/coconfig-coalg-equiv.agda:135](coinductive-repair/coconfig-coalg-equiv.agda#L135), [:164](coinductive-repair/coconfig-coalg-equiv.agda#L164), [:641](coinductive-repair/coconfig-coalg-equiv.agda#L641), [:661](coinductive-repair/coconfig-coalg-equiv.agda#L661) |
-| Uniqueness of coinductive repair (text after Thm. 4.24) | `isProp-CoalgEquivˢ` | [coinductive-repair/coconfig-coalg-equiv.agda:459](coinductive-repair/coconfig-coalg-equiv.agda#L459) |
+| | "a homomorphism definitionally": `Stream-corec-isHom` (`= refl`) | [coinductive-repair/examples/stream.agda:192](coinductive-repair/examples/stream.agda#L192) |
+| | "the unique such function": `Stream-isFinal` | [coinductive-repair/examples/stream.agda:233](coinductive-repair/examples/stream.agda#L233) |
+| **Definition 4.9** (Bisimulation) | `Bisim` (fields `b-shape`, `b-pos`; positions related over a `PathP` along `b-shape`) | [coinductive-repair/coalg.agda:174](coinductive-repair/coalg.agda#L174) |
+| | `isBisim` | [coinductive-repair/coalg.agda:188](coinductive-repair/coalg.agda#L188) |
+| **Proposition 4.10** (Coinduction Principle for Final Coalgebra) | `coind-from-isFinal` | [coinductive-repair/coalg.agda:326](coinductive-repair/coalg.agda#L326) |
+| Bisimulation is the weakest one-step condition supporting Rutten's construction (text after Prop. 4.10) | `Bisim-weakest` | [coinductive-repair/coalg.agda:313](coinductive-repair/coalg.agda#L313) |
+| | `Bisim` supports the construction: `isBisim→isRuttenBisim` | [coinductive-repair/coalg.agda:241](coinductive-repair/coalg.agda#L241) |
+| | any condition supporting it implies `Bisim`: `isRuttenBisim→isBisim` | [coinductive-repair/coalg.agda:298](coinductive-repair/coalg.agda#L298) |
+| **Example 4.11** (Bisimulation on Streams) | `StreamBis`, `Stream-coind` | [coinductive-repair/examples/stream.agda:142](coinductive-repair/examples/stream.agda#L142), [:150](coinductive-repair/examples/stream.agda#L150) |
+| **Definition 4.12** ((Homotopy) Coalgebra Configuration) | `FinalCoalgOn` | [coinductive-repair/coconfig-coalg-equiv.agda:122](coinductive-repair/coconfig-coalg-equiv.agda#L122) |
+| | `CoalgConfig A B C D = FinalCoalgOn A B C × FinalCoalgOn A B D` | [coinductive-repair/coconfig-coalg-equiv.agda:126](coinductive-repair/coconfig-coalg-equiv.agda#L126) |
+| | homotopy version: `FinalCoalgOnˢ`, `HCoalgConfig` | [coinductive-repair/coconfig-coalg-equiv.agda:521](coinductive-repair/coconfig-coalg-equiv.agda#L521), [:525](coinductive-repair/coconfig-coalg-equiv.agda#L525) |
+| | "determines a coalgebra isomorphism": `coalgConfigToCoalgEquiv` (via `coalgEquivFromFinals`) | [coinductive-repair/coconfig-coalg-equiv.agda:318](coinductive-repair/coconfig-coalg-equiv.agda#L318), [:250](coinductive-repair/coconfig-coalg-equiv.agda#L250) |
+| | homotopy version: `coalgEquivˢFromFinals` | [coinductive-repair/coconfig-coalg-equiv.agda:470](coinductive-repair/coconfig-coalg-equiv.agda#L470) |
+| **Example 4.13** (Coalgebraic Repair with Stream and Stream') | `consSeed`, `cons-M`, `cons'-M` | [coinductive-repair/examples/stream.agda:123](coinductive-repair/examples/stream.agda#L123), [:130](coinductive-repair/examples/stream.agda#L130), [:133](coinductive-repair/examples/stream.agda#L133) |
+| | `etaR`, `etaStep`, `streamComp-M`, `streamComp'-M` | [coinductive-repair/examples/stream.agda:173](coinductive-repair/examples/stream.agda#L173), [:176](coinductive-repair/examples/stream.agda#L176), [:297](coinductive-repair/examples/stream.agda#L297), [:308](coinductive-repair/examples/stream.agda#L308) |
+| | the tail of `cons-M x s` replays `s`; finality makes replay the identity: `replay-M`, `replay'-M` (used as the bisimulation seed) | [coinductive-repair/examples/stream.agda:289](coinductive-repair/examples/stream.agda#L289), [:300](coinductive-repair/examples/stream.agda#L300) |
+| **Definition 4.14** (M-Types) | `HasMRules` (fields `rec` = paper's `corec`, `β-shape`, `β-pos`, `η`) | [coinductive-repair/coalg.agda:204](coinductive-repair/coalg.agda#L204) |
+| | `coind` is derivable, not a rule: `HasMRules-coind` | [coinductive-repair/coalg.agda:400](coinductive-repair/coalg.agda#L400) |
+| Native M-types satisfy the rules (§4.3 listing) | record `M`, `corec` | [coinductive-repair/mtype.agda:24](coinductive-repair/mtype.agda#L24), [:38](coinductive-repair/mtype.agda#L38) |
+| | `M-isFinal`, `M-HasMRules` | [coinductive-repair/coalg.agda:154](coinductive-repair/coalg.agda#L154), [:393](coinductive-repair/coalg.agda#L393) |
+| **Definition 4.15** (Homotopy M-Types) | `HasHMRules` (field `η-Σ`) | [coinductive-repair/coalg.agda:1088](coinductive-repair/coalg.agda#L1088) |
+| `Stream` is a set when its element type is (§4.3, after Def. 4.15) | `isSet-Stream`, `isSet-Stream'` | [coinductive-repair/examples/stream.agda:584](coinductive-repair/examples/stream.agda#L584), [:619](coinductive-repair/examples/stream.agda#L619) |
+| | hence homotopy-final: `Stream-isHFinal`, `Stream'-isHFinal` | [coinductive-repair/examples/stream.agda:598](coinductive-repair/examples/stream.agda#L598), [:630](coinductive-repair/examples/stream.agda#L630) |
+| **Definition 4.16** (Destructor Algebra) | `DestrArity`, `Outputs` | [coinductive-repair/config.agda:43](coinductive-repair/config.agda#L43), [:53](coinductive-repair/config.agda#L53) |
+| | functoriality: `mapOutputs`, `mapOutputs-id`, `mapOutputs-∘` | [coinductive-repair/config.agda:62](coinductive-repair/config.agda#L62), [:69](coinductive-repair/config.agda#L69), [:76](coinductive-repair/config.agda#L76) |
+| | `CoSignature`, `DestrAlgebra` | [coinductive-repair/config.agda:95](coinductive-repair/config.agda#L95), [:112](coinductive-repair/config.agda#L112) |
+| **Definition 4.17** (Coinductive Configuration) | `CoindCoalg` (fields `destr`, `corec`, `corec-β`, `corec-η`) | [coinductive-repair/config.agda:139](coinductive-repair/config.agda#L139) |
+| | `coind` derivable from the fields: `deriveCoind` | [coinductive-repair/config.agda:309](coinductive-repair/config.agda#L309) |
+| | `CoConfig` | [coinductive-repair/config.agda:1035](coinductive-repair/config.agda#L1035) |
+| **Definition 4.18** (Homotopy Coinductive Configuration) | `HCoindCoalg` (field `corec-uniq-Σ`) | [coinductive-repair/config.agda:671](coinductive-repair/config.agda#L671) |
+| | `HCoConfig` | [coinductive-repair/config.agda:1047](coinductive-repair/config.agda#L1047) |
+| **Proposition 4.19** (Correctness Conditions) | module `CoCoherence cfg` (parts 1–3) | [coinductive-repair/coherence.agda:86](coinductive-repair/coherence.agda#L86) |
+| | (1) `destr_ok`: `destr-ok` | [coinductive-repair/coherence.agda:105](coinductive-repair/coherence.agda#L105) |
+| | (2) `iota_ok`: `beta-ok-C`, `beta-ok-D` | [coinductive-repair/coherence.agda:113](coinductive-repair/coherence.agda#L113), [:118](coinductive-repair/coherence.agda#L118) |
+| | (3) `corec_ok`: `corec-ok` | [coinductive-repair/coherence.agda:145](coinductive-repair/coherence.agda#L145) |
+| | (4) `coind_ok`, over `HCoConfig`: module `HCoCoherence`, `coind-ok-strict` | [coinductive-repair/coherence.agda:224](coinductive-repair/coherence.agda#L224), [:577](coinductive-repair/coherence.agda#L577) |
+| | proof sketch: 2-D coinduction derived from `corec-uniq-Σ`, `deriveCoind2D` | [coinductive-repair/config.agda:1019](coinductive-repair/config.agda#L1019) |
+| | (also: `coind_ok` directly when `D` is a set, `coind-ok-strict-isSet`) | [coinductive-repair/coherence.agda:595](coinductive-repair/coherence.agda#L595) |
+| `corec_ok` for streams (text after Prop. 4.19) | `corecSwap'` | [coinductive-repair/examples/stream.agda:361](coinductive-repair/examples/stream.agda#L361) |
+| Streams over an h-set form an `HCoConfig` (text after Prop. 4.19) | `streamHCoConfig` | [coinductive-repair/examples/stream.agda:652](coinductive-repair/examples/stream.agda#L652) |
+| **Example 4.20** (Stream and Stream' Repair via Configurations) | `StreamSig` | [coinductive-repair/examples/stream.agda:393](coinductive-repair/examples/stream.agda#L393) |
+| | `streamCoindCoalg`, `stream'CoindCoalg`, `streamCoConfig` | [coinductive-repair/examples/stream.agda:398](coinductive-repair/examples/stream.agda#L398), [:401](coinductive-repair/examples/stream.agda#L401), [:405](coinductive-repair/examples/stream.agda#L405) |
+| | `unfold` | [coinductive-repair/examples/stream.agda:415](coinductive-repair/examples/stream.agda#L415) |
+| | `consVia`, `consCfg`, `consCfg'` | [coinductive-repair/examples/stream.agda:456](coinductive-repair/examples/stream.agda#L456), [:482](coinductive-repair/examples/stream.agda#L482), [:484](coinductive-repair/examples/stream.agda#L484) |
+| | the seed's destructor `consDestr`; replaying is the identity by the component's own `corec-β`/`corec-η`: `replayVia`, `replay-id` | [coinductive-repair/examples/stream.agda:450](coinductive-repair/examples/stream.agda#L450), [:465](coinductive-repair/examples/stream.agda#L465), [:468](coinductive-repair/examples/stream.agda#L468) |
+| | `streamCompCfg : consCfg (hd s) (tl s) ≡ s`, `streamCompCfg'` (about the repaired programs) | [coinductive-repair/examples/stream.agda:505](coinductive-repair/examples/stream.agda#L505), [:518](coinductive-repair/examples/stream.agda#L518) |
+| | "each equation holds definitionally": `consCfg'-head`, `consCfg'-next` (both `= refl`) | [coinductive-repair/examples/stream.agda:534](coinductive-repair/examples/stream.agda#L534), [:538](coinductive-repair/examples/stream.agda#L538) |
+| **Theorem 4.21** ((Homotopy) M-Types are (Homotopy) Final Coalgebras) | (1) `HasMRules-≃-isFinal` | [coinductive-repair/coalg.agda:413](coinductive-repair/coalg.agda#L413) |
+| | (2) `HasHMRules-≃-isHFinal` | [coinductive-repair/coalg.agda:1200](coinductive-repair/coalg.agda#L1200) |
+| **Definition 4.22** (M-type Configuration) | `MTypeArity` | [coinductive-repair/coconfig-coalg-equiv.agda:31](coinductive-repair/coconfig-coalg-equiv.agda#L31) |
+| | `MTypeSignature` | [coinductive-repair/coconfig-coalg-equiv.agda:35](coinductive-repair/coconfig-coalg-equiv.agda#L35) |
+| | `MTypeCoindCoalg A B C = CoindCoalg (MTypeSignature A B) C` | [coinductive-repair/coconfig-coalg-equiv.agda:40](coinductive-repair/coconfig-coalg-equiv.agda#L40) |
+| | `MTypeCoConfig A B C D = CoConfig (MTypeSignature A B) C D` | [coinductive-repair/coconfig-coalg-equiv.agda:44](coinductive-repair/coconfig-coalg-equiv.agda#L44) |
+| Coalgebra equivalence `CoalgEquiv` (§4.4, before Lemma 4.23) | `CoalgEquiv` | [coinductive-repair/coconfig-coalg-equiv.agda:108](coinductive-repair/coconfig-coalg-equiv.agda#L108) |
+| Homotopy version `CoalgEquiv^H` | `CoalgEquivˢ` | [coinductive-repair/coconfig-coalg-equiv.agda:436](coinductive-repair/coconfig-coalg-equiv.agda#L436) |
+| **Lemma 4.23** (Coinductive Configurations Faithfully Embed into M-type Configurations) | the polynomial: `A`, `B` (using `recPos`) | [coinductive-repair/mtype-config.agda:178](coinductive-repair/mtype-config.agda#L178), [:181](coinductive-repair/mtype-config.agda#L181), [:69](coinductive-repair/mtype-config.agda#L69) |
+| | the embedding `CoConfig sig C D → Σ A Σ B MTypeCoConfig A B C D`: `allCoConfigMTypeCoConfig` | [coinductive-repair/mtype-config.agda:296](coinductive-repair/mtype-config.agda#L296) |
+| | faithfulness: `mtypeCoConfigEquivAgree-f`, `mtypeCoConfigEquivAgree-g` | [coinductive-repair/mtype-config.agda:311](coinductive-repair/mtype-config.agda#L311), [:320](coinductive-repair/mtype-config.agda#L320) |
+| **Theorem 4.24** (Coinductive Configurations are Coalgebra Isomorphisms) | (1) `mtypeCoConfig↔ : MTypeCoConfig A B C D ↔ CoCoalgIsoData A B C D` | [coinductive-repair/coconfig-coalg-equiv.agda:372](coinductive-repair/coconfig-coalg-equiv.agda#L372) |
+| | right-hand side of (1): `CoCoalgIsoData` | [coinductive-repair/coconfig-coalg-equiv.agda:345](coinductive-repair/coconfig-coalg-equiv.agda#L345) |
+| | (2) `hcoConfigEqvˢ : HCoConfig (MTypeSignature A B) C D ≃ CoCoalgIsoDataˢ A B C D` | [coinductive-repair/coconfig-coalg-equiv.agda:729](coinductive-repair/coconfig-coalg-equiv.agda#L729) |
+| | right-hand side of (2): `CoCoalgIsoDataˢ` | [coinductive-repair/coconfig-coalg-equiv.agda:670](coinductive-repair/coconfig-coalg-equiv.agda#L670) |
+| | proof sketch: carrier-level bridges `coalgBridgeFwd`/`coalgBridgeBwd` (final) and `bridgeˢ` (homotopy-final); `fullCoalgIsoˢ : HCoalgConfig A B C D ≃ CoCoalgIsoDataˢ A B C D` | [coinductive-repair/coconfig-coalg-equiv.agda:133](coinductive-repair/coconfig-coalg-equiv.agda#L133), [:162](coinductive-repair/coconfig-coalg-equiv.agda#L162), [:659](coinductive-repair/coconfig-coalg-equiv.agda#L659), [:679](coinductive-repair/coconfig-coalg-equiv.agda#L679) |
+| | the final-tier bridge is a genuine equivalence: `coalgBridge : MTypeCoindCoalg A B X ≃ FinalCoalgOn A B X` (the obstruction to `≃` in (1) is the second step, `coalgEquivFromFinals`/`finalTransfer`) | [coinductive-repair/coconfig-coalg-equiv.agda:214](coinductive-repair/coconfig-coalg-equiv.agda#L214) |
+| Uniqueness of coinductive repair (text after Thm. 4.24) | `isProp-CoalgEquivˢ` | [coinductive-repair/coconfig-coalg-equiv.agda:491](coinductive-repair/coconfig-coalg-equiv.agda#L491) |
 
 ## What is not formalized, and other notes
 
@@ -552,7 +559,7 @@ and [:52](coinductive-repair/coalg.agda#L52), for Cubical Agda.
   proves `HasMRules` for `M` (`M-HasMRules`), homotopy-finality for
   streams over an h-set (`Stream-isHFinal`), and one direction relating
   `isHFinal` for `M` to 2-D coinduction (`isHFinal→M-Coind-2D`,
-  [coinductive-repair/coalg.agda:1069](coinductive-repair/coalg.agda#L1069)).
+  [coinductive-repair/coalg.agda:1005](coinductive-repair/coalg.agda#L1005)).
 * Theorem 4.24 (1) and Proposition 3.14 are logical equivalences
   (`_↔_` and a pair of maps), exactly as stated in the paper. All other
   "≃" results are genuine bi-invertible equivalences (`_≃_`).
@@ -568,17 +575,17 @@ The paper's code listings use short names. Where the Agda name differs:
 | Paper | Agda | Location |
 |-------|------|----------|
 | `Nat`, `zero`, `succ`, `+` | `ℕ`, `zero`, `succ`, `_+_` | [common.agda](common.agda) |
-| `NatInit`, `BinInit` | `ℕ-InitAlgOn`, `Bin-InitAlgOn` | [inductive-repair/examples/nat.agda:196](inductive-repair/examples/nat.agda#L196), [:223](inductive-repair/examples/nat.agda#L223) |
-| `indNat` (Ex. 3.8) | `indNatIndAlg` | [inductive-repair/examples/nat.agda:335](inductive-repair/examples/nat.agda#L335) |
-| `isZeroN`, `isZeroB` (Ex. 3.8) | `isZeroNAlg`, `isZeroBinAlg` | [inductive-repair/examples/nat.agda:354](inductive-repair/examples/nat.agda#L354), [:428](inductive-repair/examples/nat.agda#L428) |
-| `zUnit` (Ex. 3.8) | `zero-is-unitAlg` | [inductive-repair/examples/nat.agda:362](inductive-repair/examples/nat.agda#L362) |
-| `zUnitB` (Ex. 3.8, native on `Bin`) | `zUnitB` | [inductive-repair/examples/nat.agda:434](inductive-repair/examples/nat.agda#L434) |
-| `zUnitB-nat` (Ex. 3.12 and Intro, over `toNat b`) | `zero-is-unit-Bin` | [inductive-repair/examples/nat.agda:503](inductive-repair/examples/nat.agda#L503) |
-| `zUnitCoh` (Ex. 3.12) | `zero-is-unit-Bin-coh` | [inductive-repair/examples/nat.agda:513](inductive-repair/examples/nat.agda#L513) |
+| `NatInit`, `BinInit` | `ℕ-InitAlgOn`, `Bin-InitAlgOn` | [inductive-repair/examples/nat.agda:164](inductive-repair/examples/nat.agda#L164), [:179](inductive-repair/examples/nat.agda#L179) |
+| `indNat` (Ex. 3.8) | `indNatIndAlg` | [inductive-repair/examples/nat.agda:286](inductive-repair/examples/nat.agda#L286) |
+| `isZeroN`, `isZeroB` (Ex. 3.8) | `isZeroNAlg`, `isZeroBinAlg` | [inductive-repair/examples/nat.agda:305](inductive-repair/examples/nat.agda#L305), [:379](inductive-repair/examples/nat.agda#L379) |
+| `zUnit` (Ex. 3.8) | `zero-is-unitAlg` | [inductive-repair/examples/nat.agda:313](inductive-repair/examples/nat.agda#L313) |
+| `zUnitB` (Ex. 3.8, native on `Bin`) | `zUnitB` | [inductive-repair/examples/nat.agda:385](inductive-repair/examples/nat.agda#L385) |
+| `zUnitB-nat` (Ex. 3.12 and Intro, over `toNat b`) | `zero-is-unit-Bin` | [inductive-repair/examples/nat.agda:478](inductive-repair/examples/nat.agda#L478) |
+| `zUnitCoh` (Ex. 3.12) | `zero-is-unit-Bin-coh` | [inductive-repair/examples/nat.agda:488](inductive-repair/examples/nat.agda#L488) |
 | `toNatFromNat` (Ex. 3.12) | `toNat-fromNat` (the `η` of `nat-bin-eqv`) | [inductive-repair/examples/nat.agda](inductive-repair/examples/nat.agda) |
 | `IH`, `Ind`, `Beta` (Def. 2.2) | `IHs`, `Induction`, `BetaLaw` | [inductive-repair/indspec.agda](inductive-repair/indspec.agda) |
-| `corec` of an M-type (Def. 4.14, Fig. 1) | field `rec` of `HasMRules` / `HasHMRules` | [coinductive-repair/coalg.agda:203](coinductive-repair/coalg.agda#L203) |
-| `P-map` (§4) | `P-mor` | [coinductive-repair/coalg.agda:52](coinductive-repair/coalg.agda#L52) |
+| `corec` of an M-type (Def. 4.14, Fig. 1) | field `rec` of `HasMRules` / `HasHMRules` | [coinductive-repair/coalg.agda:209](coinductive-repair/coalg.agda#L209) |
+| `P-map` (§4) | `P-mor` | [coinductive-repair/coalg.agda:51](coinductive-repair/coalg.agda#L51) |
 | `isFinal→HasMRules M-isFinal` (§4.3 listing) | `isFinal→HasMRules`, `M-isFinal` | [coinductive-repair/coalg.agda](coinductive-repair/coalg.agda) |
-| `CoalgEquiv^H` | `CoalgEquivˢ` | [coinductive-repair/coconfig-coalg-equiv.agda:400](coinductive-repair/coconfig-coalg-equiv.agda#L400) |
-| `P X ⊤` positions in stream listings | `P X Obs`, with `Obs _ = ⊤` | [coinductive-repair/examples/stream.agda:56](coinductive-repair/examples/stream.agda#L56) |
+| `CoalgEquiv^H` | `CoalgEquivˢ` | [coinductive-repair/coconfig-coalg-equiv.agda:436](coinductive-repair/coconfig-coalg-equiv.agda#L436) |
+| `P X ⊤` positions in stream listings | `P X Obs`, with `Obs _ = ⊤` | [coinductive-repair/examples/stream.agda:69](coinductive-repair/examples/stream.agda#L69) |

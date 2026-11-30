@@ -27,6 +27,11 @@ open import inductive-repair.indspec
 module inductive-repair.indalg-prop where
   open Signature
 
+  -- The inductive structure over a fixed constructor algebra.
+  IndAlgStr : {ℓ : Level} (sig : Signature {ℓ}) {C : Type ℓ}
+            → ConstrAlgebra sig C → Type (lsuc ℓ)
+  IndAlgStr sig alg = Σ (Induction sig alg) (λ i → BetaLaw sig i)
+
   private
     -- Level-polymorphic `tpt-path` (the source lives at `lsuc ℓ`,
     -- the target at `ℓ`).
@@ -45,7 +50,7 @@ module inductive-repair.indalg-prop where
     -- Dependent precomposition by `_∘ i` (same template as
     -- `common.precomp-ext`, dependent codomain).
     precomp-ext-dep :
-        {l : Level} {A B : Type l} {P : B → Type l}
+        {ℓ : Level} {A B : Type ℓ} {P : B → Type ℓ}
         {f g : (b : B) → P b}
         (i : A → B) (e : (b : B) → f b ≡ g b) →
         ap (λ k → λ a → k (i a)) (ext e)
@@ -96,7 +101,7 @@ module inductive-repair.indalg-prop where
 
     -- The path-algebra discharge of the 2-cell. (Four base points:
     -- `q`'s source is a distinct point, so all three paths J away.)
-    collapse : {l : Level} {A : Type l} {w x y z : A}
+    collapse : {ℓ : Level} {A : Type ℓ} {w x y z : A}
                (p : w ≡ x) (k : x ≡ y) (q : z ≡ y) →
                ! (p • k • ! q) • p • k ≡ q
     collapse refl refl refl = refl
@@ -237,20 +242,17 @@ module inductive-repair.indalg-prop where
       indbeta = ext (λ m → ext (λ cs → ext (λ c →
                   ext (λ args → indbeta-pw m cs c args))))
 
-    indAlgStr-≡ : _≡_ {X = Σ (Induction sig alg) (λ i → BetaLaw sig i)}
-                      (i₁ , b₁) (i₂ , b₂)
+    indAlgStr-≡ : _≡_ {X = IndAlgStr sig alg} (i₁ , b₁) (i₂ , b₂)
     indAlgStr-≡ = Σ-≡-intro ip indbeta
 
   private
     mkIndAlg : {ℓ : Level} {sig : Signature {ℓ}} {C : Type ℓ}
-               (alg : ConstrAlgebra sig C) →
-               Σ (Induction sig alg) (λ i → BetaLaw sig i) → IndAlg sig C
+               (alg : ConstrAlgebra sig C) → IndAlgStr sig alg → IndAlg sig C
     mkIndAlg alg s = record { algebra = alg ; ind = fst s ; beta = snd s }
 
     indAlg-≡-helper : {ℓ : Level} {sig : Signature {ℓ}} {C : Type ℓ}
                       (alg₁ alg₂ : ConstrAlgebra sig C) (pa : alg₁ ≡ alg₂)
-                      (s₁ : Σ (Induction sig alg₁) (λ i → BetaLaw sig i))
-                      (s₂ : Σ (Induction sig alg₂) (λ i → BetaLaw sig i)) →
+                      (s₁ : IndAlgStr sig alg₁) (s₂ : IndAlgStr sig alg₂) →
                       mkIndAlg alg₁ s₁ ≡ mkIndAlg alg₂ s₂
     indAlg-≡-helper alg .alg refl s₁ s₂ =
         ap (mkIndAlg alg) (indAlgStr-≡ (fst s₁) (snd s₁) (fst s₂) (snd s₂))

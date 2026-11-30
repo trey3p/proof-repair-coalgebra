@@ -11,12 +11,16 @@ open import inductive-repair.wtype-config hiding (A ; B)
     (`SigConfig`) and algebra configurations over some polynomial
     (`PAlgConfig`), in both directions.
 -}
-module inductive-repair.conversion where
+module inductive-repair.conversion {l : Level} where
+
+    private variable
+      C D : Type l
+
     {-
         A `SigConfig C D` is a `Config` on `C` and `D` for some
         signature.
     -}
-    record SigConfig {l : Level} (C D : Type l) : Type (lsuc l) where
+    record SigConfig (C D : Type l) : Type (lsuc l) where
         field
             sig : Signature
             config : Config sig C D
@@ -25,7 +29,7 @@ module inductive-repair.conversion where
         A `PAlgConfig C D` is an `AlgConfig` on `C` and `D` for some
         choice of polynomial functor `P`.
     -}
-    record PAlgConfig {l : Level} (C D : Type l) : Type (lsuc l) where
+    record PAlgConfig (C D : Type l) : Type (lsuc l) where
         field
             A : Type l
             B : A → Type l
@@ -37,7 +41,7 @@ module inductive-repair.conversion where
         Proposition 3.14 (Algebra Config iff Configuration), (→)
         Given a `SigConfig C D`, we can construct a `PAlgConfig C D`.
     -}
-    configToPalg : {l : Level} {C D : Type l} → (SigConfig C D) → (PAlgConfig C D)
+    configToPalg : SigConfig C D → PAlgConfig C D
     configToPalg record { sig = sig ; config = config } =
         record {A = A; B = B; algConfig = algConfig}
         where
@@ -52,12 +56,22 @@ module inductive-repair.conversion where
         Given a `PAlgConfig C D`, we can construct a `WTypeConfig` on
         its packaged `A` and `B`.
     -}
-    palgConfigToConfig : {ℓ : Level} {C D : Type ℓ}
-                         → (pcfg : PAlgConfig {ℓ} C D)
-                         → WTypeConfig {ℓ} (PAlgConfig.A pcfg)
-                                            (PAlgConfig.B pcfg) C D
+    palgConfigToConfig : (pcfg : PAlgConfig C D)
+                       → WTypeConfig (PAlgConfig.A pcfg) (PAlgConfig.B pcfg) C D
     palgConfigToConfig record { A = A ; B = B ; algConfig = algConfig } =
         record
         { indAlgC = initToHalf.initAlgToIndAlg A B (AlgConfig.initAlgC algConfig)
         ; indAlgD = initToHalf.initAlgToIndAlg A B (AlgConfig.initAlgD algConfig)
+        }
+
+    {-
+        Proposition 3.14 (Algebra Config iff Configuration), (←),
+        stated exactly as in the paper: repackage the W-type
+        configuration from `palgConfigToConfig` as a `SigConfig`
+        over `WTypeSignature A B`.
+    -}
+    palgConfigToSigConfig : PAlgConfig C D → SigConfig C D
+    palgConfigToSigConfig pcfg = record
+        { sig    = WTypeSignature (PAlgConfig.A pcfg) (PAlgConfig.B pcfg)
+        ; config = palgConfigToConfig pcfg
         }

@@ -57,7 +57,6 @@ data _≡_ {X : Type ℓ₁} (x : X) : X -> Type ℓ₁ where
 {-# BUILTIN EQUALITY _≡_ #-}
 
 module _ {X : Type ℓ₁} where
-  infix 10 !
   ! : {x1 x2 : X} -> x1 ≡ x2 -> x2 ≡ x1
   ! refl = refl
 

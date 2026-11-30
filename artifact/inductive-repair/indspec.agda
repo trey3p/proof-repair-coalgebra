@@ -193,7 +193,7 @@ record IndAlg (sig : Signature {ℓ}) (C : Type ℓ) : Type (lsuc ℓ) where
     beta    : BetaLaw sig ind
 
   {-
-      Used in the proof of Proposition 2.3.
+      Used in the proof of Proposition 2.4.
       Catamorphism: the unique algebra morphism out of `C` into any
       target algebra `algD`.
   -}

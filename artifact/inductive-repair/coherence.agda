@@ -5,7 +5,7 @@ open import inductive-repair.indspec
 open import inductive-repair.config
 
 {-
-    Proposition 2.4
+    Proposition 2.3
     PUMPKIN Pi coherence conditions derived from a `Config`:
     `constr_ok`, the per-side β-rules (`iota_ok`), and `elim_ok`
     are consequences of the two h-initial structures and the
@@ -16,7 +16,7 @@ module inductive-repair.coherence {ℓ : Level} where
     open _≃_
 
     {-
-        Proposition 2.4 (Correctness Conditions)
+        Proposition 2.3 (Correctness Conditions)
         The coherence conditions over a configuration. The carrier
         equivalence `configToEquiv cfg` lifts to constructor
         arguments via `mapArgs-eqv`; `constr-ok` relates the two
@@ -37,7 +37,7 @@ module inductive-repair.coherence {ℓ : Level} where
         args-eqv op = mapArgs-eqv (arity sig op) carrier-eqv
 
         {-
-            Proposition 2.4 (1)
+            Proposition 2.3 (1)
             `constr_ok`: constructors preserve heterogeneous
             equality across the carrier and argument equivalences.
         -}
@@ -50,7 +50,7 @@ module inductive-repair.coherence {ℓ : Level} where
           • ap (algD op) (! (mapArgs-eqv-f (arity sig op) carrier-eqv argsC) • p)
 
         {-
-            Proposition 2.4 (2)
+            Proposition 2.3 (2)
             `iota_ok` is per side: each carrier's own β-rule,
             exposed under the paper's vocabulary.
         -}
@@ -85,7 +85,7 @@ module inductive-repair.coherence {ℓ : Level} where
                         (lift-ihs (arity sig op) argsC ihsC))
 
         {-
-            Proposition 2.4 (3)
+            Proposition 2.3 (3)
             `elim_ok`: cross-side eliminator coherence. Proof by
             induction on `c`, using `betaC`, `betaD`, and an IH
             coherence on the recursive children.

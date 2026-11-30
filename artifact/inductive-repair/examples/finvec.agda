@@ -33,26 +33,6 @@ module inductive-repair.examples.finvec {ℓ : Level} where
   FinSet : ℕ {ℓ} → Type ℓ → Type ℓ
   FinSet n A = Fin n → A
 
-  {-
-      Fin-only helpers used by `reverse`.
-
-      `last n   : Fin (succ n)` — the maximal element.
-      `inject n : Fin n → Fin (succ n)` — embed at the same position.
-      `mirror n : Fin n → Fin n` — reverse the index, position `k`
-                  to position `n - 1 - k`.
-  -}
-  last : (n : ℕ {ℓ}) → Fin (succ n)
-  last zero     = zero
-  last (succ n) = suc (last n)
-
-  inject : (n : ℕ {ℓ}) → Fin n → Fin (succ n)
-  inject (succ n) zero    = zero
-  inject (succ n) (suc i) = suc (inject n i)
-
-  mirror : (n : ℕ {ℓ}) → Fin n → Fin n
-  mirror (succ n) zero    = last n
-  mirror (succ n) (suc i) = inject n (mirror n i)
-
   module _ (A : Type ℓ) where
 
     {-
@@ -158,65 +138,6 @@ module inductive-repair.examples.finvec {ℓ : Level} where
         record { algebra = algVec n ; ind = indVec n ; beta = betaVec n }
     finVecConfig n .Config.indAlgD =
         record { algebra = algFin n ; ind = indFin n ; beta = betaFin n }
-
-    {-
-        Repaired functions across the configuration: the Vec-side
-        definition is structural, the FinSet-side definition is a
-        direct combinator on `Fin n → A`, and the correspondence is
-        the proof obligation a repair tool would emit — all at a
-        fixed index `n` (or, for `head`/`last`, a fixed `succ n`).
-    -}
-
-    headV : (n : ℕ {ℓ}) → Vec A (succ n) → A
-    headV _ (cons _ a _) = a
-
-    headF : (n : ℕ {ℓ}) → FinSet (succ n) A → A
-    headF _ f = f zero
-
-    head-coh : (n : ℕ {ℓ}) (v : Vec A (succ n)) →
-               headV n v ≡ headF n (lookupV (succ n) v)
-    head-coh _ (cons _ _ _) = refl
-
-    lastV : (n : ℕ {ℓ}) → Vec A (succ n) → A
-    lastV zero     (cons _ a _) = a
-    lastV (succ n) (cons _ _ v) = lastV n v
-
-    lastF : (n : ℕ {ℓ}) → FinSet (succ n) A → A
-    lastF n f = f (last n)
-
-    last-coh : (n : ℕ {ℓ}) (v : Vec A (succ n)) →
-               lastV n v ≡ lastF n (lookupV (succ n) v)
-    last-coh zero     (cons _ _ _) = refl
-    last-coh (succ n) (cons _ _ v) = last-coh n v
-
-    {- For reverse, both sides take the per-position view — the
-       FinSet side precomposes with `mirror n`, the Vec side
-       tabulates the reversed lookup — so the correspondence is a
-       one-step application of `lookup-tabulate`. -}
-
-    reverseV : (n : ℕ {ℓ}) → Vec A n → Vec A n
-    reverseV n v = tabulateV n (lookupV n v ∘ mirror n)
-
-    reverseF : (n : ℕ {ℓ}) → FinSet n A → FinSet n A
-    reverseF n f = f ∘ mirror n
-
-    reverse-coh : (n : ℕ {ℓ}) (v : Vec A n) →
-                  lookupV n (reverseV n v) ≡ reverseF n (lookupV n v)
-    reverse-coh n v = lookup-tabulate n (lookupV n v ∘ mirror n)
-
-    replicateV : (n : ℕ {ℓ}) → A → Vec A n
-    replicateV zero     _ = nil
-    replicateV (succ n) a = cons n a (replicateV n a)
-
-    replicateF : (n : ℕ {ℓ}) → A → FinSet n A
-    replicateF _ a _ = a
-
-    replicate-coh : (n : ℕ {ℓ}) (a : A) →
-                    lookupV n (replicateV n a) ≡ replicateF n a
-    replicate-coh zero     a = ext (λ ())
-    replicate-coh (succ n) a = ext λ where
-        zero    → refl
-        (suc i) → happly (replicate-coh n a) i
 
     {-
         The PUMPKIN Pi coherence conditions, instantiated for

@@ -28,6 +28,8 @@ open _≃_
 -}
 module inductive-repair.examples.nat {ℓ : Level} where
 
+  open import inductive-repair.examples.bin {ℓ} public
+
   {- Peano signature: `zero` (nullary) and `succ` (one recursive child). -}
   sig : Signature {ℓ}
   sig .Op = Fin (succ (succ zero))
@@ -51,32 +53,8 @@ module inductive-repair.examples.nat {ℓ : Level} where
   indAlgN : IndAlg sig (ℕ {ℓ})
   indAlgN = record { algebra = algNat ; ind = indNat ; beta = betaNat }
 
-  {-
-      Binary naturals. `Pos` is the positive binary numbers
-      (`one`, `pb0 p` = 2p, `pb1 p` = 2p+1); `Bin` adds a separate
-      zero, so representations are unique.
-  -}
-  data Pos : Type ℓ where
-    one : Pos
-    pb0 : Pos → Pos
-    pb1 : Pos → Pos
-
-  data Bin : Type ℓ where
-    bzero : Bin
-    bpos  : Pos → Bin
-
-  pSucc : Pos → Pos
-  pSucc one     = pb0 one
-  pSucc (pb0 q) = pb1 q
-  pSucc (pb1 q) = pb0 (pSucc q)
-
-  binSucc : Bin → Bin
-  binSucc bzero    = bpos one
-  binSucc (bpos p) = bpos (pSucc p)
-
-  binDouble : Bin → Bin
-  binDouble bzero    = bzero
-  binDouble (bpos p) = bpos (pb0 p)
+  {- `Pos`, `Bin`, `pSucc`, `binSucc`, `binDouble` come from
+     `inductive-repair.examples.bin`. -}
 
   {- Conversions ℕ ↔ Bin. -}
   double : ℕ {ℓ} → ℕ {ℓ}
@@ -97,11 +75,6 @@ module inductive-repair.examples.nat {ℓ : Level} where
   fromNat (succ n) = binSucc (fromNat n)
 
   {- Auxiliary lemmas for the round trips. -}
-  binDouble-binSucc : (b : Bin) →
-                      binDouble (binSucc b) ≡ binSucc (binSucc (binDouble b))
-  binDouble-binSucc bzero    = refl
-  binDouble-binSucc (bpos p) = refl
-
   fromNat-double : (n : ℕ {ℓ}) →
                    fromNat (double n) ≡ binDouble (fromNat n)
   fromNat-double zero     = refl
@@ -157,12 +130,7 @@ module inductive-repair.examples.nat {ℓ : Level} where
       `IndAlg` for the W-type signature; `bridgeFwd` upgrades it to a
       genuine `isInitAlg` (contractible hom-spaces).
   -}
-  PolyB : Bool {ℓ} → Type ℓ
-  PolyB true  = ⊥ {ℓ}
-  PolyB false = ⊤ {ℓ}
-
-  Wsig : Signature {ℓ}
-  Wsig = WTypeSignature {ℓ} (Bool {ℓ}) PolyB
+  -- `PolyB` and `Wsig` come from `inductive-repair.examples.bin`.
 
   {- Example 3.3 (Nat Algebra): the `1 + ℕ → ℕ` algebra in W-type shape. -}
   supℕ : ConstrAlgebra Wsig (ℕ {ℓ})
@@ -199,34 +167,17 @@ module inductive-repair.examples.nat {ℓ : Level} where
   ℕ-InitAlg : InitAlg {ℓ} {ℓ} {ℓ} (Bool {ℓ}) PolyB
   ℕ-InitAlg = (ℕ {ℓ} , InitAlgOn.sup ℕ-InitAlgOn) , InitAlgOn.isInit ℕ-InitAlgOn
 
-  {- Example 3.3 (Nat Algebra): the native `1 + Bin → Bin` algebra. -}
-  supBin : P (Bool {ℓ}) PolyB Bin → Bin
-  supBin (true  , u) = bzero
-  supBin (false , u) = binSucc (u tt)
-
   {-
-      Initiality of Bin, inherited from ℕ through the equivalence:
-      transport the `IndAlg`, bridge to `isInitAlg`, then move the
-      result to the native `supBin` along `sup-tr≡native`.
+      Example 3.3 (Nat Algebra): the native `1 + Bin → Bin` algebra is
+      `supBin` (from `inductive-repair.examples.bin`).
+
+      Initiality of Bin, natively: `wIndAlgBin` is `Bin`'s own
+      induction principle for `[bzero, binSucc]`, built by binary
+      iteration without reference to ℕ. `bridgeFwd` upgrades it to
+      `isInitAlg`; its structure map is `supBin` definitionally.
   -}
-  wIndAlgBin : WTypeIndAlg {ℓ} (Bool {ℓ}) PolyB Bin
-  wIndAlgBin = transportIndAlg wIndAlgℕ nat-bin-eqv
-
-  Bin-InitAlgOn-tr : InitAlgOn (Bool {ℓ}) PolyB Bin
-  Bin-InitAlgOn-tr = bridgeFwd wIndAlgBin
-
-  sup-tr≡native : InitAlgOn.sup Bin-InitAlgOn-tr ≡ supBin
-  sup-tr≡native =
-      ext (λ { (true  , u) → refl
-             ; (false , u) → ap binSucc (fromNat-toNat (u tt)) })
-
   Bin-InitAlgOn : InitAlgOn (Bool {ℓ}) PolyB Bin
-  Bin-InitAlgOn = record
-    { sup    = supBin
-    ; isInit = tpt (λ s → isInitAlg (Bin , s))
-                   sup-tr≡native
-                   (InitAlgOn.isInit Bin-InitAlgOn-tr)
-    }
+  Bin-InitAlgOn = bridgeFwd wIndAlgBin
 
   -- Example 3.8 (`BinInit`): Bin is an initial algebra for `P X = 1 + X`.
   Bin-InitAlg : InitAlg {ℓ} {ℓ} {ℓ} (Bool {ℓ}) PolyB
@@ -436,6 +387,30 @@ module inductive-repair.examples.nat {ℓ : Level} where
                   (recBin-zero {z = bzero} {s = binSucc})
                   (λ b ih → recBin-succ {z = bzero} {s = binSucc} {b = b}
                               • ap binSucc ih)
+
+  {-
+      The repaired programs compute natively. `Bin`'s initiality is
+      built from its own induction principle (`wIndAlgBin`, binary
+      iteration), not transported from ℕ, so `recBin` reduces by
+      binary recursion on closed inputs: each check holds by `refl`.
+      (The normal form of `recBin` mentions only
+      `inductive-repair.examples.bin`. The computation rules
+      `recBin-zero`/`recBin-succ` are paths built with the postulated
+      `ext`, so they do not reduce to `refl`, but they likewise
+      mention no ℕ.)
+  -}
+  five : Bin
+  five = bpos (pb1 (pb0 one))
+
+  recBin-five : {D : Type ℓ} {z : D} {s : D → D} →
+                recBin z s five ≡ s (s (s (s (s z))))
+  recBin-five = refl
+
+  isZeroBinAlg-five : isZeroBinAlg five ≡ false
+  isZeroBinAlg-five = refl
+
+  +B-five : five +B five ≡ bpos (pb0 (pb1 (pb0 one)))
+  +B-five = refl
 
   {-
       Example 3.12 (`recNatSwap`, `isZeroCoh`)

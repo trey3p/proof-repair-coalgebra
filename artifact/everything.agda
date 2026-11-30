@@ -20,6 +20,7 @@ import inductive-repair.alg-iso
 import inductive-repair.bridge
 import inductive-repair.config-alg-equiv
 import inductive-repair.repair-ops
+import inductive-repair.examples.bin
 import inductive-repair.examples.nat
 import inductive-repair.examples.finvec
 

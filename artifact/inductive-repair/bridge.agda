@@ -23,27 +23,29 @@ open import inductive-repair.alg-iso
    `bridgeη-ind`, `bridgeη-beta`, `bridgeη`). `conversion.agda`
    uses these to assemble the full `WTypeConfig ≃ AlgInitEquiv`.
 -}
-module inductive-repair.bridge where
+module inductive-repair.bridge {l : Level} where
+
+    private variable
+      A : Type l
+      B : A → Type l
+      C : Type l
 
     {-
        The carrier-level bridge maps
     -}
 
-    bridgeFwd : {l : Level} {A : Type l} {B : A → Type l} {C : Type l} →
-                WTypeIndAlg {l} A B C → InitAlgOn A B C
-    bridgeFwd {A = A} {B} ia = indAlgToInit.wIndAlgToInit A B ia
+    bridgeFwd : WTypeIndAlg {l} A B C → InitAlgOn A B C
+    bridgeFwd {A = A} {B = B} ia = indAlgToInit.wIndAlgToInit A B ia
 
-    bridgeBwd : {l : Level} {A : Type l} {B : A → Type l} {C : Type l} →
-                InitAlgOn A B C → WTypeIndAlg {l} A B C
-    bridgeBwd {A = A} {B} initAlg = initToHalf.initAlgToIndAlg A B initAlg
+    bridgeBwd : InitAlgOn A B C → WTypeIndAlg {l} A B C
+    bridgeBwd {A = A} {B = B} initAlg = initToHalf.initAlgToIndAlg A B initAlg
 
     {- `bridgeε`: the `InitAlgOn` round-trip. `sup` is recovered
        definitionally (function/Σ/⊤ η reduce
        `λ(a,t) → algebra tt (a,t,tt)` back to `sup ia`); `isInit`
        is a proposition. The reconstructed witness is kept opaque
        via the `abstract` block around `wIsInit` in `palg-config`. -}
-    bridgeε : {l : Level} {A : Type l} {B : A → Type l} {C : Type l} →
-              (ia : InitAlgOn A B C) → bridgeFwd (bridgeBwd ia) ≡ ia
+    bridgeε : (ia : InitAlgOn A B C) → bridgeFwd (bridgeBwd ia) ≡ ia
     bridgeε {C = C} ia =
         ap (λ z → record { sup = InitAlgOn.sup ia ; isInit = z })
            (isProp-isInitAlg (C , InitAlgOn.sup ia)
@@ -52,16 +54,16 @@ module inductive-repair.bridge where
 
     {- The `algebra` field is preserved definitionally by the
        round-trip (Σ/⊤ η). -}
-    bridgeη-algebra : {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
-                      (ia : WTypeIndAlg {l} A B C) →
-                      IndAlg.algebra (bridgeBwd (bridgeFwd ia))
-                        ≡ IndAlg.algebra ia
+    bridgeη-algebra :
+        (ia : WTypeIndAlg {l} A B C) →
+        IndAlg.algebra (bridgeBwd (bridgeFwd ia))
+          ≡ IndAlg.algebra ia
     bridgeη-algebra ia = refl
 
     {- The `ind` field is recovered up to funext via `ind-unique`. -}
-    bridgeη-ind : {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
-                  (ia : WTypeIndAlg {l} A B C) →
-                  IndAlg.ind (bridgeBwd (bridgeFwd ia)) ≡ IndAlg.ind ia
+    bridgeη-ind :
+        (ia : WTypeIndAlg {l} A B C) →
+        IndAlg.ind (bridgeBwd (bridgeFwd ia)) ≡ IndAlg.ind ia
     bridgeη-ind ia =
         ! (ext (λ motive → ext (λ cases → ext (λ a →
             ind-unique ia
@@ -106,7 +108,7 @@ module inductive-repair.bridge where
     {- Build an `IndAlg`-path from a `(ind, beta)`-path when
        `algebra` matches definitionally. -}
     indAlg-≡-intro-fixed-alg :
-        {l : Level} {sig : Signature {l}} {C : Type l}
+        {sig : Signature {l}} {C : Type l}
         {alg : ConstrAlgebra sig C}
         {ind₁ ind₂ : Induction sig alg}
         {beta₁ : BetaLaw sig ind₁}
@@ -120,7 +122,7 @@ module inductive-repair.bridge where
     {- Pointwise reduction of `tpt` across all four Π's of
        `BetaLaw` at once, by J on `ip`. -}
     tpt-betalaw-pw :
-        {l : Level} {sig : Signature {l}} {C : Type l}
+        {sig : Signature {l}} {C : Type l}
         {alg : ConstrAlgebra sig C}
         {ind₁ ind₂ : Induction sig alg}
         (ip : ind₁ ≡ ind₂)
@@ -139,31 +141,30 @@ module inductive-repair.bridge where
        above. Kept at module scope so `bridgeη-beta-core` and
        `ap-L-bridgeη-ind` share the same names. -}
     private
-      Lfn : {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
-            (alg : ConstrAlgebra (WTypeSignature {l} A B) C)
-            (m : C → Type l) (cs : Cases (WTypeSignature {l} A B) C alg m)
-            (c : ⊤ {l}) (args : Args (WTypeArity {l} A B c) C) →
-            Induction (WTypeSignature {l} A B) alg → m (alg c args)
+      Lfn :
+          (alg : ConstrAlgebra (WTypeSignature {l} A B) C)
+          (m : C → Type l) (cs : Cases (WTypeSignature {l} A B) C alg m)
+          (c : ⊤ {l}) (args : Args (WTypeArity {l} A B c) C) →
+          Induction (WTypeSignature {l} A B) alg → m (alg c args)
       Lfn alg m cs c args i = i m cs (alg c args)
 
-      Rfn : {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
-            (alg : ConstrAlgebra (WTypeSignature {l} A B) C)
-            (m : C → Type l) (cs : Cases (WTypeSignature {l} A B) C alg m)
-            (c : ⊤ {l}) (args : Args (WTypeArity {l} A B c) C) →
-            Induction (WTypeSignature {l} A B) alg → m (alg c args)
-      Rfn {l} {A} {B} alg m cs c args i =
+      Rfn :
+          (alg : ConstrAlgebra (WTypeSignature {l} A B) C)
+          (m : C → Type l) (cs : Cases (WTypeSignature {l} A B) C alg m)
+          (c : ⊤ {l}) (args : Args (WTypeArity {l} A B c) C) →
+          Induction (WTypeSignature {l} A B) alg → m (alg c args)
+      Rfn {A = A} {B = B} alg m cs c args i =
         cs c args (mkIHs (WTypeArity {l} A B c) (i m cs) args)
 
     {- Non-dependent Σ path: `ap2 _,_ p refl ≡ Σ-≡-intro p refl`. -}
     ap2-,-≡-Σ-intro :
-        {l : Level} {X : Type l} {a a' : X} (p : a ≡ a') →
+        {X : Type l} {a a' : X} (p : a ≡ a') →
         ap2 _,_ p (refl {x = tt {l}}) ≡ Σ-≡-intro {B = λ _ → ⊤ {l}} p refl
     ap2-,-≡-Σ-intro refl = refl
 
     {- The β-rule of `ia.ind` on the unique-motive used inside
        `ind-unique`. Exposes `ind-unique`'s value at a constructor. -}
     ind-unique-β :
-        {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
         (ia : WTypeIndAlg {l} A B C)
         (m : C → Type l)
         (cs : Cases (WTypeSignature {l} A B) C (IndAlg.algebra ia) m)
@@ -185,7 +186,7 @@ module inductive-repair.bridge where
                                      m cs)
                                   args))
           • ! (IndAlg.beta (bridgeBwd (bridgeFwd ia)) m cs c args)
-    ind-unique-β {l} {A} {B} {C} ia m cs c args =
+    ind-unique-β {A = A} {B = B} {C = C} ia m cs c args =
       IndAlg.beta ia motive' cases' c args
       where
         -- Bind the heavy subexpressions once, to avoid repeated
@@ -209,7 +210,6 @@ module inductive-repair.bridge where
        `happlyExt`s and two `ap-∘`s to `ind-unique … m cs (alg c args)`. -}
     private
       ap-Lfn-ext3 :
-          {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
           (ia : WTypeIndAlg {l} A B C)
           (m : C → Type l)
           (cs : Cases (WTypeSignature {l} A B) C (IndAlg.algebra ia) m)
@@ -224,7 +224,7 @@ module inductive-repair.bridge where
                 (IndAlg.ind (bridgeBwd (bridgeFwd ia)))
                 (IndAlg.beta (bridgeBwd (bridgeFwd ia)))
                 m cs (IndAlg.algebra ia c args)
-      ap-Lfn-ext3 {l} {A} {B} {C} ia m cs c args =
+      ap-Lfn-ext3 {A = A} {B = B} {C = C} ia m cs c args =
           ap-∘ {f = withCsAtArg} {g = atM} e3
         • ap (ap withCsAtArg) (! (happly-ap e3 m))
         • ap (ap withCsAtArg) (happlyExt _ m)
@@ -252,7 +252,6 @@ module inductive-repair.bridge where
           withAtArg = λ (y : (a : C) → m a) → y (alg c args)
 
     ap-L-bridgeη-ind :
-        {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
         (ia : WTypeIndAlg {l} A B C)
         (m : C → Type l)
         (cs : Cases (WTypeSignature {l} A B) C (IndAlg.algebra ia) m)
@@ -269,7 +268,7 @@ module inductive-repair.bridge where
     {- `ap (λ p → (p , tt)) p ≡ Σ-≡-intro p refl` for the non-dependent
        Σ with second component `⊤`. By J on `p`. -}
     private
-      ap-pair-tt : {l : Level} {A : Type l} {a a' : A} (p : a ≡ a') →
+      ap-pair-tt : {A : Type l} {a a' : A} (p : a ≡ a') →
                    ap (λ z → (z , tt {l})) p
                      ≡ Σ-≡-intro {B = λ _ → ⊤ {l}} p refl
       ap-pair-tt refl = refl
@@ -278,12 +277,12 @@ module inductive-repair.bridge where
          `common.precomp-ext` but with a dependent codomain so it
          applies to `(a : C) → m a`. -}
       precomp-ext-dep :
-          {l : Level} {A B : Type l} {P : B → Type l}
+          {A B : Type l} {P : B → Type l}
           {f g : (b : B) → P b}
           (i : A → B) (e : (b : B) → f b ≡ g b) →
           ap (λ k → λ a → k (i a)) (ext e)
             ≡ ext (λ a → e (i a))
-      precomp-ext-dep {A = A} {B} {P} {f} {g} i e =
+      precomp-ext-dep {A = A} {B = B} {P} {f} {g} i e =
             extHapply (ap (λ k → λ a → k (i a)) (ext e))
           • ap ext (ext pw)
         where
@@ -303,7 +302,6 @@ module inductive-repair.bridge where
        for the `(_, tt)` wrap). -}
     private
       ap-Rfn-ext3 :
-          {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
           (ia : WTypeIndAlg {l} A B C)
           (m : C → Type l)
           (cs : Cases (WTypeSignature {l} A B) C (IndAlg.algebra ia) m)
@@ -321,7 +319,7 @@ module inductive-repair.bridge where
                                  (IndAlg.beta (bridgeBwd (bridgeFwd ia)))
                                  m cs (t d)))
                    refl)
-      ap-Rfn-ext3 {l} {A} {B} {C} ia m cs c a₀ t =
+      ap-Rfn-ext3 {A = A} {B = B} {C = C} ia m cs c a₀ t =
             ap-∘ {f = wrapAtCsT} {g = atM} e3
           • ap (ap wrapAtCsT) (! (happly-ap e3 m))
           • ap (ap wrapAtCsT) (happlyExt _ m)
@@ -358,7 +356,6 @@ module inductive-repair.bridge where
                         cs c (a₀ , t , tt) (y , tt)
 
     ap-R-bridgeη-ind :
-        {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
         (ia : WTypeIndAlg {l} A B C)
         (m : C → Type l)
         (cs : Cases (WTypeSignature {l} A B) C (IndAlg.algebra ia) m)
@@ -378,7 +375,6 @@ module inductive-repair.bridge where
 
     {- The path-algebra discharge of the Sojakova 2-cell. -}
     bridgeη-beta-core :
-        {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
         (ia : WTypeIndAlg {l} A B C)
         (m : C → Type l)
         (cs : Cases (WTypeSignature {l} A B) C (IndAlg.algebra ia) m)
@@ -387,7 +383,7 @@ module inductive-repair.bridge where
           • IndAlg.beta (bridgeBwd (bridgeFwd ia)) m cs c args
           • ap (Rfn (IndAlg.algebra ia) m cs c args) (bridgeη-ind ia)
             ≡ IndAlg.beta ia m cs c args
-    bridgeη-beta-core {l} {A} {B} {C} ia m cs c (a₀ , t , tt) =
+    bridgeη-beta-core {A = A} {B = B} {C = C} ia m cs c (a₀ , t , tt) =
         ap frame-! (ap-L-bridgeη-ind ia m cs c (a₀ , t , tt))
       • ap frame-id (!! (ec constr))
       • ap frame-r (ap-R-bridgeη-ind ia m cs c a₀ t)
@@ -433,7 +429,6 @@ module inductive-repair.bridge where
           • •invr
 
     bridgeη-beta-pw :
-        {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
         (ia : WTypeIndAlg {l} A B C)
         (m : C → Type l)
         (cs : Cases (WTypeSignature {l} A B) C (IndAlg.algebra ia) m)
@@ -443,7 +438,7 @@ module inductive-repair.bridge where
             (IndAlg.beta (bridgeBwd (bridgeFwd ia)))
             m cs c args
           ≡ IndAlg.beta ia m cs c args
-    bridgeη-beta-pw {l} {A} {B} ia m cs c args =
+    bridgeη-beta-pw {A = A} {B = B} ia m cs c args =
         tpt-betalaw-pw {sig = WTypeSignature {l} A B} {alg = alg}
                        (bridgeη-ind ia) β-recon m cs c args
       • tpt-path' (Lfn alg m cs c args) (Rfn alg m cs c args)
@@ -453,12 +448,12 @@ module inductive-repair.bridge where
         alg = IndAlg.algebra ia
         β-recon = IndAlg.beta (bridgeBwd (bridgeFwd ia))
 
-    bridgeη-beta : {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
-                   (ia : WTypeIndAlg {l} A B C) →
-                   tpt (λ i → BetaLaw (WTypeSignature {l} A B) i)
-                       (bridgeη-ind ia)
-                       (IndAlg.beta (bridgeBwd (bridgeFwd ia)))
-                     ≡ IndAlg.beta ia
+    bridgeη-beta :
+        (ia : WTypeIndAlg {l} A B C) →
+        tpt (λ i → BetaLaw (WTypeSignature {l} A B) i)
+            (bridgeη-ind ia)
+            (IndAlg.beta (bridgeBwd (bridgeFwd ia)))
+          ≡ IndAlg.beta ia
     bridgeη-beta ia =
       ext (λ motive →
       ext (λ cases →
@@ -469,12 +464,10 @@ module inductive-repair.bridge where
        Assembling `bridgeη` and the carrier-level ≃
     -}
 
-    bridgeη : {l : Level} {A : Type l} {B : A → Type l} {C : Type l}
-              (ia : WTypeIndAlg {l} A B C) → bridgeBwd (bridgeFwd ia) ≡ ia
+    bridgeη : (ia : WTypeIndAlg {l} A B C) → bridgeBwd (bridgeFwd ia) ≡ ia
     bridgeη ia = indAlg-≡-intro-fixed-alg (bridgeη-ind ia) (bridgeη-beta ia)
 
-    bridgeEqv : {l : Level} {A : Type l} {B : A → Type l} {C : Type l} →
-                WTypeIndAlg {l} A B C ≃ InitAlgOn A B C
+    bridgeEqv : WTypeIndAlg {l} A B C ≃ InitAlgOn A B C
     bridgeEqv = record
       { f = bridgeFwd ; g = bridgeBwd ; η = bridgeη
       ; h = bridgeBwd ; ε = bridgeε }

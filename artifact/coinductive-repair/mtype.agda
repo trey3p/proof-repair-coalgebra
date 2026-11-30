@@ -7,19 +7,17 @@
    Re-exports `coinductive-repair.cubical-common` publicly.
 -}
 
-module coinductive-repair.mtype where
-
 open import Agda.Primitive
   using (Level; _⊔_; lsuc; lzero)
   renaming (Set to Type)
-open import Agda.Primitive.Cubical
-  using (I; i0; i1; primHComp)
-  renaming (primIMin to _∧_; primIMax to _∨_; primINeg to ~_;
-            primTransp to transp)
+
+module coinductive-repair.mtype {ℓ : Level} where
+
 open import coinductive-repair.cubical-common public
 
 private variable
-  ℓ ℓ' ℓ'' : Level
+  A : Type ℓ
+  B : A → Type ℓ
 
 {- M-types. -}
 
@@ -31,16 +29,13 @@ record M (A : Type ℓ) (B : A → Type ℓ) : Type ℓ where
 open M public
 
 -- intro: build an M-element from a shape and a positions-function.
-intro : {A : Type ℓ} {B : A → Type ℓ}
-        (a : A) → (B a → M A B) → M A B
+intro : (a : A) → (B a → M A B) → M A B
 shape (intro a f)   = a
 pos   (intro a f) b = f b
 
 -- corec: corecurse into M from a carrier C with its own shape-function
 -- (s : C → A) and positions-function (p : (c : C) → B (s c) → C).
-corec : {A : Type ℓ} {B : A → Type ℓ} (C : Type ℓ)
-        (s : C → A) (p : (c : C) → B (s c) → C)
-        → C → M A B
+corec : (C : Type ℓ) (s : C → A) (p : (c : C) → B (s c) → C) → C → M A B
 shape (corec C s p c)   = s c
 pos   (corec C s p c) b = corec C s p (p c b)
 
@@ -48,13 +43,11 @@ pos   (corec C s p c) b = corec C s p (p c b)
    Bisimulation and the 1-D coinduction principle M-coind.
 
    `bisimMR` is the parametrised bisimulation record (data-style, to let
-   the recursion in M-coind pass guardedness).  A coinductive alternative
-   `bisimM` is given further down for convenience.
+   the recursion in M-coind pass guardedness); `isBisimMR R` says that
+   every `R`-related pair unfolds to a `bisimMR R` step.
 -}
 
-record bisimMR {A : Type ℓ} {B : A → Type ℓ}
-               (R : M A B → M A B → Type ℓ)
-               (X Y : M A B) : Type ℓ where
+record bisimMR (R : Rel (M A B)) (X Y : M A B) : Type ℓ where
   field
     shape-≡R : shape X ≡ shape Y
     pos-R    : (b₀ : B (shape X)) (b₁ : B (shape Y))
@@ -62,14 +55,14 @@ record bisimMR {A : Type ℓ} {B : A → Type ℓ}
              → R (pos X b₀) (pos Y b₁)
 open bisimMR public
 
+isBisimMR : Rel (M A B) → Type ℓ
+isBisimMR R = ∀ {m₀ m₁} → R m₀ m₁ → bisimMR R m₀ m₁
+
 {- The B-position transports used inside M-coind's pos definition,
    lifted to top-level so they can be referenced externally. -}
-module M-coind-internal
-    {A : Type ℓ} {B : A → Type ℓ}
-    (R : M A B → M A B → Type ℓ)
-    (isBis : ∀ {m₀ m₁} → R m₀ m₁ → bisimMR R m₀ m₁) where
+module M-coind-internal (R : Rel (M A B)) (isBis : isBisimMR R) where
   QQ : ∀ {m₀ m₁} (r : R m₀ m₁) → I → Type _
-  QQ {m₀ = m₀} {m₁ = m₁} r k = B (shape-≡R (isBis r) k)
+  QQ r k = B (shape-≡R (isBis r) k)
 
   M-coind-b₀ : ∀ {m₀ m₁} (r : R m₀ m₁) (i : I)
              → QQ r i → QQ r i0
@@ -88,10 +81,7 @@ module M-coind-internal
 
 -- coind: any relation R that is a bisimulation up to itself entails
 -- Path equality.
-M-coind : {A : Type ℓ} {B : A → Type ℓ}
-          (R : M A B → M A B → Type ℓ)
-          (isBis : ∀ {m₀ m₁} → R m₀ m₁ → bisimMR R m₀ m₁)
-        → ∀ {m₀ m₁} → R m₀ m₁ → m₀ ≡ m₁
+M-coind : (R : Rel (M A B)) → isBisimMR R → ∀ {m₀ m₁} → R m₀ m₁ → m₀ ≡ m₁
 shape (M-coind R isBis r i) = shape-≡R (isBis r) i
 pos   (M-coind R isBis r i) b =
   M-coind R isBis
@@ -103,13 +93,11 @@ pos   (M-coind R isBis r i) b =
 
 {- The 2-D bisimulation record for the native `M` — retained only
    as the shape of a 2-D bisimulation; the syntactic 2-D principle
-   (`config.deriveCoind2D`) is derived from `corec-uniq-Σ` instead. -}
+   (`config.deriveCoind2D`) is derived from `corec-uniq-Σ` instead.
+   `isBisim2DR R₂` says every `R₂`-square unfolds to a `bisim2DR` step. -}
 
 record bisim2DR
-  {A : Type ℓ} {B : A → Type ℓ}
-  (R₂ : {X₀ X₁ Y₀ Y₁ : M A B}
-        (px : X₀ ≡ X₁) (py : Y₀ ≡ Y₁)
-        (p : X₀ ≡ Y₀) (q : X₁ ≡ Y₁) → Type ℓ)
+  (R₂ : SquareRel (M A B))
   {X₀ X₁ Y₀ Y₁ : M A B}
   (px : X₀ ≡ X₁) (py : Y₀ ≡ Y₁)
   (p : X₀ ≡ Y₀) (q : X₁ ≡ Y₁) : Type ℓ where
@@ -126,4 +114,9 @@ record bisim2DR
       R₂ (λ j → pos (px j) (bpx j)) (λ j → pos (py j) (bpy j))
          (λ i → pos (p i)  (bp  i)) (λ i → pos (q i)  (bq  i))
 open bisim2DR public
+
+isBisim2DR : SquareRel (M A B) → Type ℓ
+isBisim2DR R₂ =
+  ∀ {X₀ X₁ Y₀ Y₁} {px : X₀ ≡ X₁} {py : Y₀ ≡ Y₁} {p : X₀ ≡ Y₀} {q : X₁ ≡ Y₁}
+  → R₂ px py p q → bisim2DR R₂ px py p q
 
